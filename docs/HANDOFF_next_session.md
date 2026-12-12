@@ -112,3 +112,9 @@ systemd-analyze verify ./quant-runner.service ./quant-watchdog.service   # 設�
 - データ: `services/market_data/alpaca_provider.py`
 - 永続化: `services/checkpoint.py`、`packages/common/durable_store.py`
 - 規約: `CLAUDE.md`、設計: `docs/DESIGN_SYSTEM.md`、運用: `docs/operations.md`、安全: `docs/invariants.md` / `docs/SAFETY_AUDIT.md`、LIVE の基準: `docs/paper_live_gate.md`（草案）
+
+## 3d. VPS 導入の進捗（2026-12-12 時点）
+- さくらの VPS（2GB・毎月払い・2週間お試し）を契約。Ubuntu 24.04。IP はチャットで共有済み（ここには書かない）。
+- 済: SSH 鍵ログイン（`ops`）、パスワード認証と root ログインの停止、ufw（SSH のみ）、時計同期、`quant` ユーザー、GitHub 読み取り専用の deploy key、`/opt/quant/app` へのクローン（ブランチ `claude/confident-planck-uiiidk`。`main` 未マージのため）、venv と `pip install -e`、`import ok`。
+- 次（運用者が再開）: Discord の Webhook URL を `/etc/quant/runner.env` に設定（チャットに貼らない）→ `deploy/systemd/*` を配置して `enable --now` → 起動確認・強制停止からの自動復旧・`sudo reboot` 後の自動起動 → healthchecks.io の登録（`QUANT_WATCHDOG_PING_URL`）。
+- 注意: 現状のランナーは模擬データ・模擬ブローカー（Alpaca 未配線）。この導入は 60 営業日に数えない。`do-release-upgrade`（26.04）は実行しない。
