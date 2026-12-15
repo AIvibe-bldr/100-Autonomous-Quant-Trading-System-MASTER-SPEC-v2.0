@@ -3,13 +3,15 @@
   python3 scripts/run_paper_runner.py --show-schedule            # next sessions, no trading
   python3 scripts/run_paper_runner.py --real-data                # run until stopped (Ctrl-C / SIGTERM)
 
-Orders go to the in-memory PaperBroker only; nothing is sent to a real broker.
-It uses the deterministic mock Decision/Skeptic/Audit AI. The real LLM stack is NOT wired
+Orders go to the in-memory PaperBroker by default. `--broker alpaca-paper` sends them to the Alpaca PAPER
+account instead (needs --real-data; the adapter refuses the live host). The first start requires the Alpaca
+account to be flat and to hold exactly --cash (reset the paper account to that amount in Alpaca first); a
+restart restores the books and reconciles them against the broker. It uses the deterministic mock Decision/Skeptic/Audit AI. The real LLM stack is NOT wired
 here on purpose: LLM spending needs your explicit instruction, and the spending cap
 (QUANT_LLM_BUDGET_USD) is per process, which is not a per-day cap for a long-running runner.
 
-Restart limits (read this): the paper broker and ledger live in memory, so a restart starts a
-fresh account. The durable order store would then describe orders the new broker has never
+Restart limits (read this): with the in-memory paper broker, the broker and ledger live in memory, so a restart
+starts a fresh account unless --resume restores it. The durable order store would then describe orders the new broker has never
 seen, so the runner REFUSES to start on a non-empty store — point --state-dir at a new
 directory (or archive the old one) to begin a new run. A failed session halts new entries,
 sends a CRITICAL alert and stops the runner; it never restarts itself.
@@ -28,6 +30,8 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from packages.broker_adapters.alpaca import AlpacaBroker, AlpacaConfigurationError
+from packages.broker_adapters.base import BrokerDisconnectedError
 from packages.common.alert_sinks import alert_sink_from_env, describe_sink
 from packages.common.alerts import AlertSeverity, notify
 from packages.common.calendar import TradingCalendar
@@ -49,6 +53,7 @@ from services.composition import (
     build_real_data_sources,
 )
 from services.market_data.service import MarketDataUnavailable
+from services.reconciliation.engine import fresh_account_problems
 from services.market_data.universe import UniverseManager, UniverseSymbol
 from services.decision.intent_inbox import IntentInbox
 from services.risk.master_controller import RiskState
@@ -61,6 +66,7 @@ from services.supervisor.runner import RunnerConfig, SessionRunner, next_session
 from services.supervisor.session_record import SessionRecorder
 
 JST = ZoneInfo("Asia/Tokyo")
+FILL_WAIT_SECONDS = 20.0     # how long an entry may take to fill at a real broker before it is cancelled
 
 
 def _wait_unless_stopped(stop: threading.Event, seconds: float, slice_seconds: float = 1.0) -> None:
@@ -73,6 +79,29 @@ def _wait_unless_stopped(stop: threading.Event, seconds: float, slice_seconds: f
         if left <= 0:
             return
         stop.wait(min(slice_seconds, left))
+
+
+def _connect_alpaca_paper(args, *, fresh: bool):
+    """The Alpaca PAPER broker for this run, or a message saying why it cannot be used (checked before anything
+    trades). A new account must start on a flat account holding exactly --cash; a resumed one is reconciled later."""
+    if not args.real_data:
+        return None, "--broker alpaca-paper needs --real-data: simulated prices must not drive real orders"
+    kw = {"base_url": args.alpaca_base_url} if args.alpaca_base_url else {}
+    try:
+        broker = AlpacaBroker.from_env(**kw)
+        broker.verify_account_configuration()
+    except (ValueError, AlpacaConfigurationError) as e:
+        return None, f"--broker alpaca-paper: {e}"
+    except BrokerDisconnectedError as e:
+        return None, f"--broker alpaca-paper: the broker could not be read ({e})"
+    if fresh:
+        problems = fresh_account_problems(broker, args.cash)
+        if problems:
+            return None, ("a new account cannot start on this Alpaca account: "
+                          + "; ".join(f"{m.kind} ({m.detail})" for m in problems)
+                          + f"\nReset the Alpaca paper account to ${args.cash:.2f} with no positions or open "
+                            "orders (Alpaca dashboard > Paper > Reset account), or use --resume with the saved state.")
+    return broker, None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -93,6 +122,9 @@ def main(argv: list[str] | None = None) -> int:
                              "named human clears it (needs --operator and --reason; recorded in the incident log)")
     parser.add_argument("--operator", default="")
     parser.add_argument("--reason", default="")
+    parser.add_argument("--broker", choices=["mock", "alpaca-paper"], default="mock",
+                        help="where orders go: the in-memory simulator (default) or the Alpaca PAPER account")
+    parser.add_argument("--alpaca-base-url", default=None, help=argparse.SUPPRESS)   # tests only; the adapter still
     parser.add_argument("--model-tag", default="mock-ai",
                         help="label stored with each session so runs can be compared")
     args = parser.parse_args(argv)
@@ -150,6 +182,13 @@ def main(argv: list[str] | None = None) -> int:
         for note in src.notices:
             print(f"({note})")
 
+    real_broker = None
+    if args.broker == "alpaca-paper":
+        real_broker, problem = _connect_alpaca_paper(args, fresh=not args.resume)
+        if problem:
+            print(problem, file=sys.stderr)
+            return 2
+
     universe = UniverseManager()
     for s in DEFAULT_SYMBOLS:
         universe.add(UniverseSymbol(symbol=s, listed_from=date(2015, 1, 1)))
@@ -163,8 +202,10 @@ def main(argv: list[str] | None = None) -> int:
         clock, universe, initial_cash=args.cash, provider=provider, news_source=news,
         event_source=events, flow_filings_source=flow_filings, kill_switch=kill_switch,
         order_store=order_store, human_inbox=IntentInbox.from_env(),
-        audit_store=DurableAuditStore(str(state / "audit.db"), Environment.PAPER))
+        audit_store=DurableAuditStore(str(state / "audit.db"), Environment.PAPER), broker=real_broker)
     pipeline.risk_controller.alert_sink = sink
+    if real_broker is not None:
+        pipeline.execution.fill_wait_seconds = FILL_WAIT_SECONDS   # a real broker fills a moment after acknowledging
     checkpointer = Checkpointer(pipeline, ckpt_store)
     resumed = None
     if args.resume:
@@ -213,7 +254,8 @@ def main(argv: list[str] | None = None) -> int:
 
     def after_session(at, result):
         recorder(at, result)             # record first: a failure here stops the runner
-        broker.settle()                  # paper T+1 tick
+        if hasattr(broker, "settle"):
+            broker.settle()              # simulator's T+1 tick; a real broker settles by itself
 
     runner = SessionRunner(pipeline, cal, clock, HeartbeatRegistry(clock), sink, cfg,
                            sleep=lambda seconds: _wait_unless_stopped(stop, seconds), after_session=after_session,
@@ -237,8 +279,8 @@ def main(argv: list[str] | None = None) -> int:
             runner.record_minor_fault(f"the session of {resumed.interrupted_session} was interrupted by a "
                                       f"restart; it is not run again")
     logging.getLogger("quant.runner").info(
-        "runner up: PAPER, cash $%.2f, data=%s, kill switch %s, state %s, alerts -> %s",
-        args.cash, "alpaca" if provider else "mock", describe(kill_switch.status()), state, describe_sink(sink))
+        "runner up: PAPER, cash $%.2f, data=%s, broker=%s, kill switch %s, state %s, alerts -> %s",
+        pipeline.ledger.cash, "alpaca" if provider else "mock", args.broker, describe(kill_switch.status()), state, describe_sink(sink))
     failure = runner.run_forever(stop.is_set)
     if failure:
         print(f"runner stopped on failure: {failure}", file=sys.stderr)

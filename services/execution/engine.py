@@ -11,6 +11,7 @@ UNKNOWN state (§45) triggers reconciliation and halts new entries.
 from __future__ import annotations
 
 import math
+import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Callable, Optional
@@ -32,6 +33,7 @@ from packages.schemas.core import (
     BrokerFill,
     BrokerOrderRequest,
     OrderState,
+    OrderType,
     RiskApprovedOrder,
     TimeInForce,
 )
@@ -90,6 +92,12 @@ class ExecutionEngine:
     kill_switch: Optional[KillSwitch] = None
     # §105-106: human approval required for LIVE entries; mandatory when environment is LIVE
     live_gate: Optional[LiveGate] = None
+    # A real broker fills a market order a moment AFTER acknowledging it, but the pipeline places the protective
+    # stop only when submit() reports the fill (INV-15). `fill_wait_seconds` > 0 makes submit() wait (bounded) for
+    # an ENTRY to fill and cancel it if it has not; 0 (the simulator, which fills at once) keeps the old behaviour.
+    fill_wait_seconds: float = 0.0
+    fill_poll_seconds: float = 1.0
+    sleep: Callable[[float], None] = time.sleep
 
     def __post_init__(self) -> None:
         # §73: the broker's own endpoint must be the environment this engine runs in
@@ -257,7 +265,46 @@ class ExecutionEngine:
         sm.transition(intent.client_order_id, OrderState.ACKNOWLEDGED,
                       broker_payload={"broker_order_id": ack.broker_order_id})
         self._sync_store(intent.client_order_id, OrderState.ACKNOWLEDGED)
-        return self.poll_order(intent.client_order_id)
+        state = self.poll_order(intent.client_order_id)
+        if state is OrderState.ACKNOWLEDGED and self.fill_wait_seconds > 0 and self._waits_for_fill(snapshot.order_type):
+            state = self._await_entry_fill(intent.client_order_id, snapshot.symbol)
+        return state
+
+    @staticmethod
+    def _waits_for_fill(order_type: OrderType) -> bool:
+        """Only entries are waited for. A protective stop rests for the life of the position (INV-15)."""
+        return order_type is not OrderType.STOP
+
+    def _await_entry_fill(self, client_order_id: str, symbol: str) -> OrderState:
+        """Wait (bounded) for an acknowledged entry to fill; cancel it if it has not. An entry left resting could
+        fill later with no protective stop and no ledger entry, so it must not be left that way."""
+        waited, state = 0.0, OrderState.ACKNOWLEDGED
+        while state is OrderState.ACKNOWLEDGED and waited < self.fill_wait_seconds:
+            self.sleep(self.fill_poll_seconds)
+            waited += self.fill_poll_seconds
+            state = self.poll_order(client_order_id)
+        if state is not OrderState.ACKNOWLEDGED:
+            return state
+        notify(self.risk_controller.alert_sink, AlertSeverity.WARNING,
+               f"entry {client_order_id} ({symbol}) had not filled after {waited:.0f}s: cancelling it")
+        try:
+            self.broker.cancel_order(client_order_id)
+            self.state_machine.transition(client_order_id, OrderState.CANCEL_REQUESTED,
+                                          reason=f"unfilled after {waited:.0f}s")
+            state = self.poll_order(client_order_id)             # it may have filled while we cancelled
+            partial = state is OrderState.CANCELLED and bool(self.broker.get_order_fills(client_order_id))
+        except BrokerDisconnectedError:
+            self.risk_controller.set_state(RiskState.FULL_BROKER_DISCONNECT,
+                                           reason="broker unreachable while cancelling an unfilled entry")
+            return self.state_machine.get(client_order_id).state
+        if partial or state not in (OrderState.CANCELLED, OrderState.FILLED, OrderState.PARTIALLY_FILLED):
+            why = ("part-filled, then cancelled: shares exist at the broker with no ledger entry and no protective stop"
+                   if partial else f"its state after the cancel is {state.value}")
+            notify(self.risk_controller.alert_sink, AlertSeverity.CRITICAL,
+                   f"entry {client_order_id} ({symbol}) needs a human: {why}")
+            self.risk_controller.set_state(RiskState.HALT_NEW_ENTRIES,
+                                           reason=f"unresolved entry {client_order_id}")
+        return state
 
     def _sync_store(self, client_order_id: str, state: OrderState) -> None:
         """Mirror a state-machine transition into the durable store, when
