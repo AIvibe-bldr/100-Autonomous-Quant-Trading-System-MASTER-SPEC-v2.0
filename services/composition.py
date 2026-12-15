@@ -52,17 +52,20 @@ def build_paper_pipeline(clock: Clock, universe: UniverseManager,
                    wall_clock=None, audit_store=None, provider=None,
                    kill_switch=None, news_source=None,
                    event_source=None, order_store=None, observers=None,
-                         flow_filings_source=None, human_inbox=None) -> TradingPipeline:
+                         flow_filings_source=None, human_inbox=None, broker=None) -> TradingPipeline:
     """decision_model / skeptic_model / auditor default to the deterministic
     Mocks (keeps tests network-free and reproducible); pass real Claude
     adapters (services.decision.claude_adapters.build_llm_stack) to run the
-    pipeline against the actual API — see scripts/run_llm_paper_demo.py."""
+    pipeline against the actual API — see scripts/run_llm_paper_demo.py.
+
+    `broker` defaults to the in-memory PaperBroker. A real broker's PAPER adapter (packages.broker_adapters.alpaca)
+    may be passed instead; the ExecutionEngine still refuses an adapter whose endpoint is not PAPER."""
     env = Environment.PAPER
     cfg = config or RiskConfig()
     md = MarketDataService(provider or MockProvider())
     ledger = Ledger(initial_cash=initial_cash)
-    broker = PaperBroker(quote_fn=lambda s: md.quote(s, clock.now()), clock=clock,
-                         initial_cash=initial_cash)
+    broker = broker or PaperBroker(quote_fn=lambda s: md.quote(s, clock.now()), clock=clock,
+                                   initial_cash=initial_cash)
     calendar = TradingCalendar()
     risk = MasterRiskController(config=cfg, calendar=calendar, clock=clock)
     sm = OrderStateMachine(clock=clock)
