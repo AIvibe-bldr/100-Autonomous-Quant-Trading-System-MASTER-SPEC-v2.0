@@ -14,8 +14,11 @@ RESTORE IS VERIFIED, not trusted: the ledger is re-derived from its entries, the
 against the restored broker, and every held position must have a live protective stop at the broker.
 Anything else raises `CheckpointError` and nothing trades: a human decides (start a new account, or repair).
 
-Only a SIMULATED broker is checkpointed. A real broker is the source of truth for its own account and is
-reconciled, not restored — that path is separate and not built here."""
+Only a SIMULATED broker's internals are checkpointed. A real broker is the source of truth for its own
+account: its state is NOT saved or restored (`"broker": None`); the ledger, registry and engine memory are
+restored and then RECONCILED against it (cash, positions, protective stops). Any disagreement — for example
+a protective stop that filled while the runner was down — refuses the resume and a human decides. Catching
+the ledger up from fills that happened while down is not automated."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -46,10 +49,8 @@ class RestoreReport:
 
 def capture(pipeline: TradingPipeline) -> dict:
     broker = pipeline.execution.broker
-    if not hasattr(broker, "export_state"):
-        raise CheckpointError("only a simulated broker can be checkpointed; a real broker is reconciled instead")
     return {"schema": SCHEMA_VERSION, "environment": pipeline.environment.value,
-            "broker": broker.export_state(), "ledger": pipeline.ledger.export_state(),
+            "broker": broker.export_state() if hasattr(broker, "export_state") else None, "ledger": pipeline.ledger.export_state(),
             "sizing": pipeline.sizing.export_state(), "execution": pipeline.execution.export_state(),
             "registry": pipeline.export_registry(), "risk_state": pipeline.risk_controller.state.value}
 
@@ -72,11 +73,16 @@ def restore(pipeline: TradingPipeline, record: CheckpointRecord) -> RestoreRepor
     if state["environment"] != pipeline.environment.value:
         raise CheckpointError(f"checkpoint is for {state['environment']}, this is {pipeline.environment.value}")
     execution, broker = pipeline.execution, pipeline.execution.broker
-    if not hasattr(broker, "restore_state"):
-        raise CheckpointError("only a simulated broker can be restored from a checkpoint")
+    simulated = hasattr(broker, "restore_state")
+    if simulated != (state["broker"] is not None):
+        raise CheckpointError("the checkpoint was saved for a "
+                              + ("real" if state["broker"] is None else "simulated")
+                              + " broker; this run uses a "
+                              + ("simulated" if simulated else "real") + " one")
     try:
         pipeline.ledger.restore_state(state["ledger"])
-        broker.restore_state(state["broker"])
+        if simulated:
+            broker.restore_state(state["broker"])
         pipeline.sizing.restore_state(state["sizing"])
         execution.restore_state(state["execution"])
         pipeline.restore_registry(state["registry"])

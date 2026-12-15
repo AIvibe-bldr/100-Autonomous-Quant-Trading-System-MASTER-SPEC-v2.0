@@ -193,12 +193,16 @@ def test_fills_already_booked_are_not_reported_again_after_a_restore(tmp_path):
     assert q.execution.sync_open_orders() == []                                         # nothing is double-booked
 
 
-def test_only_a_simulated_broker_can_be_checkpointed(tmp_path):
+def test_a_checkpoint_of_a_simulated_broker_is_never_restored_onto_a_real_one(tmp_path):
+    """A real broker is reconciled, not restored (tests/unit/test_checkpoint_real_broker.py); mixing the two
+    kinds of account is refused so a simulated account can never be taken for a real one."""
     clock = FrozenClock(current=START)
-    p, _ = make(tmp_path, "s", clock)
-    p.execution.broker = object()
+    p, store = make(tmp_path, "s", clock)
+    day(p, clock, 1)
+    q, _ = make(tmp_path, "s2", clock)
+    q.execution.broker = object()                      # no export/restore: looks like a real broker
     with pytest.raises(CheckpointError, match="simulated broker"):
-        capture(p)
+        restore_latest(q, store)
 
 
 # ---- crashing in the middle of a session ----
