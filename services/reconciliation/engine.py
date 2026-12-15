@@ -78,3 +78,31 @@ class ReconciliationEngine:
             self.risk_controller.set_state(RiskState.HALT_NEW_ENTRIES,
                                            reason="reconciliation mismatch")
         return report
+
+
+def fresh_account_problems(broker: BrokerAdapter, expected_cash: float,
+                           cash_tolerance: float = 1.0) -> list[Mismatch]:
+    """Why a NEW account cannot start on this broker account (empty list = it may).
+
+    A new account has an empty ledger holding `expected_cash`. It is only the same account as the broker's if
+    the broker is flat (no positions, no open orders), not blocked, and holds that cash; otherwise the very
+    first reconciliation would halt, or worse, the system would trade against money and shares it does not
+    know it has. Returned, not raised, so the caller can show every problem at once."""
+    problems: list[Mismatch] = []
+    try:
+        cash = broker.get_cash()
+        positions = broker.get_positions()
+        open_orders = broker.get_open_orders()
+        account = broker.get_account_status()
+    except BrokerDisconnectedError:
+        return [Mismatch("broker_unreachable", "could not read the broker account")]
+    if account.trading_blocked:
+        problems.append(Mismatch("account_trading_blocked", account.reason or "broker reports trading blocked"))
+    total = cash.settled_cash + cash.unsettled_cash
+    if abs(total - expected_cash) > cash_tolerance:
+        problems.append(Mismatch("cash", f"broker holds {total:.2f}, the new account expects {expected_cash:.2f}"))
+    for p in positions:
+        problems.append(Mismatch("position_present", f"{p.symbol}: {p.qty}"))
+    for o in open_orders:
+        problems.append(Mismatch("open_order_present", f"{o.client_order_id} ({o.state.value})"))
+    return problems
