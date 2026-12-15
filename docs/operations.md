@@ -344,3 +344,13 @@ journalctl -u quant-runner -n 30 --no-pager      # "runner up: PAPER ..." が出
 - ランナーは**ペーパー専用**で、模擬のブローカー。Alpaca への切り替えと、再起動時のブローカーとの照合は未実装（`docs/HANDOFF_next_session.md` §3b）。
 - サーバー会社の障害・メンテナンスで止まった日は、その日のセッションが欠ける。
 - 取引カレンダーは 2028 年末まで（§9）。
+
+
+## 12. Alpaca のペーパー口座で動かす（`--broker alpaca-paper`）
+60営業日の検証は、模擬ブローカーではなく、この形で行う。**実際の売買は、Alpaca のペーパー口座の中だけ**（本番のホストはアダプタが拒否する）。
+- **前提**: `--real-data` が必須（模擬の価格で本物の注文を出さない）。口座は **現金口座・空売りなし**（`scripts/alpaca_paper_check.py --set-cash-config`）。
+- **最初の起動**: Alpaca の口座が「**ポジション無し・未約定の注文無し・現金が `--cash` と一致**」でなければ、起動を拒否して理由を表示する（`reset` の案内つき）。Alpaca のダッシュボードの **Paper → Reset account** で、初期資金を `--cash`（既定 670 ドル）にして作り直す。
+- **再起動**: 保存した口座簿（台帳・保護ストップの登録簿）を復元し、**ブローカーの実際の状態と照合**する。食い違えば**再開を拒否**する（例: 停止中に保護ストップが約定した）。人が内容を確認して、新しい `--state-dir` で作り直すか、手で直す。**停止中の約定を台帳に自動で取り込む処理はない。**
+- **注文の約定待ち**: 本物のブローカーは、注文を受け付けた直後ではなく、少し後に約定する。エントリーは最大 20 秒待ち、約定しなければ**取り消す**（保護ストップが無いまま後から約定するのを防ぐ）。一部だけ約定して取り消された場合は、**新規の買いを止め、CRITICAL を通知する**（人が確認する）。
+- **サーバーの設定**: `/etc/quant/runner.env` に、取引用キー（`QUANT_ALPACA_TRADING_KEY_ID` / `QUANT_ALPACA_TRADING_SECRET`）と、データ用キー（`APCA_API_KEY_ID` / `APCA_API_SECRET_KEY`）を足す（**チャットには貼らない**。nano の中だけ）。`deploy/systemd/quant-runner.service` の `ExecStart` に `--broker alpaca-paper --real-data` を足し、**`--state-dir` は新しい場所**（例: `/var/lib/quant/paper-2`）にする。足したあと `sudo systemctl daemon-reload && sudo systemctl restart quant-runner`。
+- **未確認（検証の前に確認が必要）**: ①小数株の保護ストップ（GTC）を Alpaca が受け付けるか（`scripts/alpaca_paper_check.py --orders both`）。②約定の漏れ・二重計上がないか（最初の数日は、人が毎日確認する）。③現金口座の決済（T+1）は、Alpaca の `cash` を使っており、未決済資金の扱いは模擬していない。

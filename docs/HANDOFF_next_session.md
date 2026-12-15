@@ -118,3 +118,11 @@ systemd-analyze verify ./quant-runner.service ./quant-watchdog.service   # 設�
 - 済: SSH 鍵ログイン（`ops`）、パスワード認証と root ログインの停止、ufw（SSH のみ）、時計同期、`quant` ユーザー、GitHub 読み取り専用の deploy key、`/opt/quant/app` へのクローン（ブランチ `claude/confident-planck-uiiidk`。`main` 未マージのため）、venv と `pip install -e`、`import ok`。
 - 次（運用者が再開）: Discord の Webhook URL を `/etc/quant/runner.env` に設定（チャットに貼らない）→ `deploy/systemd/*` を配置して `enable --now` → 起動確認・強制停止からの自動復旧・`sudo reboot` 後の自動起動 → healthchecks.io の登録（`QUANT_WATCHDOG_PING_URL`）。
 - 注意: 現状のランナーは模擬データ・模擬ブローカー（Alpaca 未配線）。この導入は 60 営業日に数えない。`do-release-upgrade`（26.04）は実行しない。
+
+
+## 3e. Alpaca ペーパーへの配線（2026-12-15・実装済み、**実機では未確認**）
+- `scripts/run_paper_runner.py --broker alpaca-paper --real-data`: 現金口座か検証 → 新規は「口座が空で現金=`--cash`」を要求（`services/reconciliation/engine.py::fresh_account_problems`）→ 再開は台帳を復元してブローカーと照合（`services/checkpoint.py`、本物のブローカーは `broker: None`）。
+- `ExecutionEngine.fill_wait_seconds`（runner は 20 秒）: エントリーの約定を待ち、未約定なら取り消す。一部約定→取り消しは HALT＋CRITICAL。保護ストップは待たない・取り消さない。
+- テスト: `test_checkpoint_real_broker.py` / `test_reconciliation_fresh_account.py` / `test_runner_alpaca_broker.py`（Alpaca の偽サーバー）/ `test_execution_fill_wait.py`。**偽サーバーでの確認であり、本物の Alpaca での通しは未実施。**
+- 既知の穴: ①停止中の約定を台帳へ自動で取り込まない（食い違えば再開拒否）②部分約定→取り消しは人が対応 ③T+1（未決済資金）未モデル ④小数株の GTC 損切りが未確認（運用者の `alpaca_paper_check.py --orders both` 待ち）⑤`main` 未マージ（VPS はブランチを使用）。
+- 開始前に運用者がやること: Alpaca ペーパー口座を 670 ドルでリセット／runner.env に Alpaca のキー（取引・データ）を追加（チャットに貼らない）／`ExecStart` に `--broker alpaca-paper --real-data`、新しい `--state-dir`／最初の数日は毎日確認。
