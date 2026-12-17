@@ -206,6 +206,7 @@ def main(argv: list[str] | None = None) -> int:
     pipeline.risk_controller.alert_sink = sink
     if real_broker is not None:
         pipeline.execution.fill_wait_seconds = FILL_WAIT_SECONDS   # a real broker fills a moment after acknowledging
+        pipeline.sizing.whole_shares_only = True                   # Alpaca refuses a GTC stop on a fractional position
     checkpointer = Checkpointer(pipeline, ckpt_store)
     resumed = None
     if args.resume:

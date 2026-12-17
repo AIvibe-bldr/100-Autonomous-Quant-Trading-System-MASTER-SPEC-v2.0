@@ -11,6 +11,7 @@ is structurally impossible.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -39,6 +40,9 @@ class PortfolioContext:
 @dataclass
 class PositionSizingEngine:
     config: RiskConfig
+    # True with a real broker: Alpaca refuses a GTC stop on a fractional position (HTTP 422, measured), and a
+    # position without its protective stop violates INV-15.  The simulated broker keeps fractional sizing.
+    whole_shares_only: bool = False
     _last_risk_amount: Optional[float] = None
     _last_trade_was_loss: bool = False
     history: list[dict] = field(default_factory=list)
@@ -103,7 +107,14 @@ class PositionSizingEngine:
         if quote.spread / quote.mid > 0.01:
             qty *= 0.5
 
-        qty = float(int(qty * 10_000) / 10_000)  # fractional shares to 4dp
+        if self.whole_shares_only:
+            # round DOWN, so the caps above still hold; a fractional position cannot carry a GTC stop (INV-15)
+            qty = float(math.floor(qty))
+            if qty < 1:
+                raise SizingRejected(
+                    f"{proposal.symbol}: not even one whole share fits the caps/cash (whole shares only)")
+        else:
+            qty = float(int(qty * 10_000) / 10_000)  # fractional shares to 4dp
         notional = qty * entry
         if qty <= 0 or notional < 1.0:
             raise SizingRejected(
