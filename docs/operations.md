@@ -177,6 +177,14 @@ python scripts/watchdog.py --state-dir C:\quant-state\runner-20261112 --loop
 7. **本当に通知が来るか確かめる**: watchdog を止めて（Ctrl+C）6分待つ。Discord に「down」の通知が来れば成功。その後、watchdog を起動し直すと「up」に戻る。
 - 確認済み（2026-11-11）: 4つの主要サービスは、識別名の有無で ping の応答が変わらない（Discord のような拒否は無い）。**さくらの VPS（systemd の `quant-watchdog`）では、2026-12-19 に、登録・60秒ごとの ping の更新・ウォッチドッグ停止時の「down」通知（Discord とメール）の到達まで、運用者が確認済み**。
 
+### スマホでダッシュボードを見る（Tailscale。さくらの VPS、2026-12-19 に設定・動作確認済み）
+ダッシュボードは、これまでどおりサーバーの内側（`127.0.0.1:8080`）だけで動く。Tailscale の `serve` が、**自分の端末だけの専用ネットワーク（tailnet）の中**にそれを見せる（インターネットには公開しない）。
+- サーバー: `curl -fsSL https://tailscale.com/install.sh | sudo sh` → `sudo tailscale up`（出た URL を PC のブラウザで承認）→ `sudo ufw allow in on tailscale0` → `sudo tailscale serve --bg 8080`（初回は、管理画面で Serve の有効化が要る）。
+- スマホ: Tailscale アプリに、**同じアカウント**でログインして接続をオン → `sudo tailscale serve status` に出る `https://…ts.net` をブラウザで開く。
+- 確認: `serve status` と `funnel status` の両方が `(tailnet only)`。**`Funnel`（公開）は使わない。** 公開と出たら `sudo tailscale funnel reset` で止めて報告する。
+- 画面は読み取り専用。アカウントを乗っ取られると見られてしまうので、そのアカウントに 2 段階認証を付ける。鍵の期限（既定は約半年）が切れたら `sudo tailscale up` をやり直す。
+- 切り替えで `--state-dir` を変えたとき、ダッシュボードの unit の `--state-dir` も同じ場所に変える。
+
 ## 4. 平常運用（毎日の確認 — ダッシュボード）
 - **毎日のまとめ**: 各セッションの終了後、Discord に「今日の結果」（今日・開始からの損益％、総資産、保有、約定、今日わかったこと、これから）が **INFO** で届く。同じ内容が、ダッシュボードの「今日」の画面にも出る（`/api/summary`）。すべて記録された事実だけで、予想・AI の文章・目標までの距離は出さない（リスクは目標への近さで変わらないため）。記録が 60 営業日・約定 30 件に満たない間は、「まだ少なく、判断できません」と必ず書く。送信に失敗してもランナーは止まらない（ログに残る）。
 - ランプが **OK**、ランナーが **WAITING**（セッション中は **RUNNING**）、心拍が数十秒前。
