@@ -11,6 +11,7 @@ from typing import Protocol
 
 
 class AlertSeverity(str, enum.Enum):
+    INFO = "INFO"            # routine news (the daily summary); never a reason to act
     WARNING = "WARNING"
     CRITICAL = "CRITICAL"
 
@@ -29,7 +30,7 @@ class LoggingAlertSink:
         self._log = logger or logging.getLogger("quant.alerts")
 
     def send(self, severity: AlertSeverity, message: str) -> None:
-        level = logging.CRITICAL if severity is AlertSeverity.CRITICAL else logging.WARNING
+        level = {AlertSeverity.CRITICAL: logging.CRITICAL, AlertSeverity.INFO: logging.INFO}.get(severity, logging.WARNING)
         self._log.log(level, "ALERT[%s] %s", severity.value, message)
 
 

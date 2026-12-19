@@ -60,6 +60,10 @@ def create_ops_app(ops: OpsState, token: Optional[str] = None,
     def performance() -> dict[str, Any]:
         return ops.performance()
 
+    @app.get("/api/summary", dependencies=[Depends(authorize)])
+    def summary() -> dict[str, Any]:
+        return ops.daily_summary()
+
     @app.get("/api/sessions", dependencies=[Depends(authorize)])
     def sessions(limit: int = Query(60, ge=1, le=500)) -> dict[str, Any]:
         return ops.sessions(limit)

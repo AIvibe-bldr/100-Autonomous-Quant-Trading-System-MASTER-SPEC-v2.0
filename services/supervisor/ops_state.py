@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Optional
 
@@ -21,6 +21,7 @@ from packages.common.kill_switch import KillSwitch
 from packages.common.live_gate import LiveGate
 from packages.common.symbol_profiles import profile_of
 from services.decision.intent_inbox import IntentInbox, IntentInboxUnreadable
+from services.supervisor.daily_summary import build_daily_summary
 from services.supervisor.incident_log import IncidentLog
 from services.supervisor.performance_report import PROPOSED_MIN_SESSIONS, summarize
 from services.supervisor.status_file import FILE_NAME, StatusUnreadable, read_status
@@ -115,6 +116,17 @@ class OpsState:
             "warning": None if s.enough_sessions else
             f"{s.sessions}/{PROPOSED_MIN_SESSIONS} sessions: too few to say anything about profitability",
         }
+
+    def daily_summary(self) -> dict[str, Any]:
+        """The end-of-day summary of the latest recorded session (the same data the Discord message is made from)."""
+        try:
+            recs = self._records()
+        except Exception as e:  # noqa: BLE001
+            return {"error": f"session database unreadable: {type(e).__name__}", "summary": None}
+        if not recs:
+            return {"summary": None}
+        latest = date.fromisoformat(recs[-1].session_date)
+        return {"summary": build_daily_summary(recs, self.calendar.next_trading_day(latest))}
 
     def observers(self) -> dict[str, Any]:
         try:

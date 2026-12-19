@@ -57,6 +57,7 @@ from services.reconciliation.engine import fresh_account_problems
 from services.market_data.universe import UniverseManager, UniverseSymbol
 from services.decision.intent_inbox import IntentInbox
 from services.risk.master_controller import RiskState
+from services.supervisor.daily_summary import build_daily_summary, render_text
 from services.supervisor.heartbeat import HeartbeatRegistry
 from services.supervisor.incident_log import IncidentLog
 from services.supervisor.recovery import FaultSeverity, RecoveryManager
@@ -102,6 +103,17 @@ def _connect_alpaca_paper(args, *, fresh: bool):
                           + f"\nReset the Alpaca paper account to ${args.cash:.2f} with no positions or open "
                             "orders (Alpaca dashboard > Paper > Reset account), or use --resume with the saved state.")
     return broker, None
+
+
+def announce_daily_summary(sink, records, calendar) -> None:
+    """Post the end-of-day summary (INFO). It is news, not a control: whatever goes wrong while building or sending
+    it is logged and the runner carries on, because the session is already recorded and nothing depends on it."""
+    try:
+        latest = date.fromisoformat(records[-1].session_date)
+        summary = build_daily_summary(records, calendar.next_trading_day(latest))
+        notify(sink, AlertSeverity.INFO, render_text(summary))
+    except Exception:   # noqa: BLE001 — informational only; see the docstring
+        logging.getLogger("quant.runner").exception("the daily summary could not be built or sent")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -257,6 +269,7 @@ def main(argv: list[str] | None = None) -> int:
         recorder(at, result)             # record first: a failure here stops the runner
         if hasattr(broker, "settle"):
             broker.settle()              # simulator's T+1 tick; a real broker settles by itself
+        announce_daily_summary(sink, session_store.all(), cal)
 
     runner = SessionRunner(pipeline, cal, clock, HeartbeatRegistry(clock), sink, cfg,
                            sleep=lambda seconds: _wait_unless_stopped(stop, seconds), after_session=after_session,
