@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>案C 帳簿</title>
+<style>
+:root{--paper:#f6f0e0;--ink:#1c2b45;--text:#221f1a;--mute:#5b5547;--line:#c9bfa6;--ai:#1f3a5f;--shu:#b3261e}
+*{box-sizing:border-box;margin:0}
+body{background:var(--paper);color:var(--text);font:16px/32px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;max-width:430px;margin:0 auto;padding:14px 18px 40px}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--ai);padding-bottom:4px;background:var(--paper);margin:0 -18px;padding:0 18px 4px}
+h1{font-size:20px;color:var(--ai);letter-spacing:.2em}
+.seal{width:46px;height:46px;border:2.5px solid var(--shu);color:var(--shu);display:grid;place-items:center;font-weight:700;font-size:15px;line-height:1.05;transform:rotate(-6deg);letter-spacing:.05em;text-align:center;background:var(--paper)}
+.date{font-size:13px;color:var(--mute)}
+.big{background:var(--paper);margin:10px -18px 0;padding:6px 18px 10px;border-bottom:1px solid var(--ai)}
+.big .k{font-size:13px;color:var(--mute);line-height:22px}.big .n{font-size:58px;line-height:62px;font-weight:700;color:var(--ai)}
+.sum{display:grid;grid-template-columns:auto 1fr;column-gap:0;margin-top:6px}.sum dt,.sum dd{padding:5px 0;border-bottom:1px solid var(--line);line-height:26px}.sum dt{color:var(--mute);font-size:14px}.sum dd{text-align:right;font-weight:700}
+h2{font-size:15px;color:#fff;background:var(--ai);display:inline-block;padding:0 12px;letter-spacing:.2em;line-height:28px;margin:20px 0 4px}
+table{width:100%;border-collapse:collapse}td{height:64px;padding:0;vertical-align:middle;line-height:24px;border-bottom:1px solid var(--line)}td.n{text-align:right}
+.sym{font-weight:700;font-size:17px}.s{font-size:12.5px;color:var(--mute)}
+.kuro{color:var(--ink);font-weight:700}.aka{color:var(--shu);font-weight:700}
+.chip{font-size:11.5px;color:var(--shu);border:1px solid var(--shu);padding:0 6px;margin-left:6px;line-height:18px;display:inline-block}
+ul{list-style:none;padding:0}li{position:relative;padding:4px 0 4px 18px;font-size:15px;line-height:26px;border-bottom:1px solid var(--line)}li::before{content:"・";position:absolute;left:0;color:var(--shu)}
+.note{font-size:12.5px;color:var(--mute);line-height:22px;margin-top:20px}
+</style></head><body>
+<header><h1>運用帳</h1><div class="seal"><span>正常</span></div></header>
+<div class="date">2026年12月22日（火）　ペーパー口座</div>
+<section class="big"><div class="k">本日の損益（黒字）</div><div class="n mono">+1.55%</div><div class="k mono">+$10.28　（サンプルの数字）</div></section>
+<dl class="sum"><dt>開始からの合計</dt><dd class="mono kuro">+0.42%</dd><dt>総資産</dt><dd class="mono">$672.81</dd><dt>最大の落ち込み</dt><dd class="mono">1.11%</dd></dl>
+<h2>保有の部</h2>
+<table><tr><td><div class="sym">AMD</div><div class="s">2株　損切りまで 13.6%</div></td><td class="n mono kuro">+4.28%</td></tr>
+<tr><td><div class="sym">GOOG<span class="chip">損切り近い</span></div><div class="s">1株　損切りまで 4.0%</div></td><td class="n mono aka">−3.09%</td></tr>
+<tr><td><div class="sym">PLTR</div><div class="s">3株　損切りまで 11.3%</div></td><td class="n mono kuro">+2.80%</td></tr></table>
+<h2>今日わかったこと</h2>
+<ul><li>AI の提案 6 件、約定は 2 件でした。</li><li>疑う役が止めたのは 0 件です。</li><li>見送り 4 件は、買える株数がゼロでした。</li></ul>
+<h2>これから</h2>
+<ul><li>次の取引日は 12月23日（水）。</li><li>GOOG の損切りまで、あと 4.0%。</li><li>検証は 4/60 営業日。まだ判断できません。</li></ul>
+<p class="note">数字はサンプルです。黒字は藍、赤字は朱で書きます。予想や目標までの距離は書きません。</p>
+</body></html>
