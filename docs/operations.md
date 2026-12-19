@@ -175,7 +175,7 @@ python scripts/watchdog.py --state-dir C:\quant-state\runner-20261112 --loop
 (Invoke-WebRequest -Uri $env:QUANT_WATCHDOG_PING_URL -UseBasicParsing).StatusCode
 ```
 7. **本当に通知が来るか確かめる**: watchdog を止めて（Ctrl+C）6分待つ。Discord に「down」の通知が来れば成功。その後、watchdog を起動し直すと「up」に戻る。
-- 確認済み（2026-11-11）: 4つの主要サービスは、識別名の有無で ping の応答が変わらない（Discord のような拒否は無い）。**あなたのアカウントでの登録と、手順7の通知の到達は未確認**。
+- 確認済み（2026-11-11）: 4つの主要サービスは、識別名の有無で ping の応答が変わらない（Discord のような拒否は無い）。**さくらの VPS（systemd の `quant-watchdog`）では、2026-12-19 に、登録・60秒ごとの ping の更新・ウォッチドッグ停止時の「down」通知（Discord とメール）の到達まで、運用者が確認済み**。
 
 ## 4. 平常運用（毎日の確認 — ダッシュボード）
 - ランプが **OK**、ランナーが **WAITING**（セッション中は **RUNNING**）、心拍が数十秒前。
