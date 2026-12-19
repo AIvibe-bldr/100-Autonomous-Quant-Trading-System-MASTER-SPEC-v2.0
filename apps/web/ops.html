@@ -128,7 +128,7 @@
 <main>
 <div class="view-home">
   <div class="tiles" id="tiles"></div>
-  <div id="hero"></div><div id="findings"></div>
+  <div id="hero"></div><div id="findings"></div><div id="summary"></div>
   <h2>気にしてほしい銘柄　<span style="font-weight:400;letter-spacing:0">損切り ─ 現在 ─ 目標 の位置</span></h2>
   <div id="holdings"></div>
   <div class="card" style="margin-top:22px"><h2>資産の推移</h2><canvas id="chart" width="800" height="150" role="img" aria-label="資産の推移の折れ線グラフ"></canvas>
@@ -270,7 +270,7 @@ const JA_WORDS = {
   STARTING: "起動中（STARTING）", WAITING: "待機中（WAITING）", RUNNING: "実行中（RUNNING）", FAILED: "異常で停止（FAILED）", STOPPED: "停止（STOPPED）",
   NORMAL: "通常（NORMAL）", HALT_NEW_ENTRIES: "新規の買いを停止（HALT_NEW_ENTRIES）", SAFE_EXIT: "安全な手仕舞い（SAFE_EXIT）",
   FULL_BROKER_DISCONNECT: "ブローカー全面切断（FULL_BROKER_DISCONNECT）",
-  OK: "正常（OK）", WARNING: "注意（WARNING）", CRITICAL: "重大（CRITICAL）", MINOR: "軽微（MINOR）", MAJOR: "重大（MAJOR）",
+  OK: "正常（OK）", INFO: "お知らせ", WARNING: "注意（WARNING）", CRITICAL: "重大（CRITICAL）", MINOR: "軽微（MINOR）", MAJOR: "重大（MAJOR）",
   BUY: "買い", SELL: "売り",
   bear: "弱気", base: "中立", bull: "強気",
   FULL: "フル構成", NO_NEWS: "ニュースなし", NO_INSTITUTIONAL: "機関投資家フローなし", NO_LLM: "LLMなし", QUANT_ONLY: "クオンツのみ",
@@ -617,16 +617,44 @@ function renderIntents(d) {
     i.analysis ? el("details", {}, el("summary", { text: "分析を見る" }), el("pre", { text: JSON.stringify(i.analysis, null, 2) })) : null))
     : el("div", { class: "muted", text: "なし（提出・確認・取消は scripts/human_intent.py）" }));
 }
+function renderSummary(d) {
+  const s = d && d.summary;
+  if (!s) {
+    setChildren("summary", el("div", { class: "card" }, el("h2", { text: "今日のまとめ" }),
+      el("div", { class: "muted", text: d && d.error ? d.error : "まだ記録がありません。最初のセッションが終わると、ここに出ます。" })));
+    return;
+  }
+  const tone = (x) => x > 0 ? "pos" : x < 0 ? "neg" : "";
+  const tile = (label, value, sub, c) => el("div", { class: "card" }, el("div", { class: "label", text: label }),
+    el("div", { class: "value " + c, text: value }), el("div", { class: "sub", text: sub }));
+  const qty = (x) => String(Number(Number(x).toFixed(4)));
+  const list = (items) => el("ul", { class: "plain" }, items.map((x) => el("li", { text: ja(x) })));
+  const held = s.holdings.map((h) => h.symbol + "　" + qty(h.qty) + "株　" + signed(h.pnl_pct, (v) => pct(v)) +
+    (h.stop_gap_pct != null ? "　損切りまで " + pct(h.stop_gap_pct, 1) : ""));
+  const did = s.fills.map((f) => f.symbol + " " + (f.side === "BUY" ? "買い" : "売り") + " " + qty(f.qty) + "株");
+  setChildren("summary",
+    el("h2", { text: s.session_date + " のまとめ" }),
+    el("div", { class: "grid" },
+      tile("今日", signed(s.day_pct, (v) => pct(v)), signed(s.day_pnl, money), tone(s.day_pnl)),
+      tile("開始からの合計", signed(s.total_pct, (v) => pct(v)), signed(s.total_pnl, money), tone(s.total_pnl)),
+      tile("総資産", money(s.equity), "現金 " + money(s.cash) + " · 最大の落ち込み " + pct(s.drawdown), "")),
+    el("div", { class: "card" }, el("h2", { text: "保有している株" }),
+      held.length ? list(held) : el("div", { class: "muted", text: "保有はありません" }),
+      did.length ? el("div", { class: "note", text: "今日の約定: " + did.join("、") }) : null),
+    el("div", { class: "card" }, el("h2", { text: "今日わかったこと" }), s.learnings.length ? list(s.learnings) : el("div", { class: "muted", text: "特にありません" })),
+    el("div", { class: "card" }, el("h2", { text: "これから" }), list(s.outlook)));
+}
 function renderAlerts(d) {
-  setChildren("alerts", (d.alerts || []).length ? el("ul", { class: "plain" }, d.alerts.slice(0, 15).map((a) =>
+  const shown = (d.alerts || []).filter((a) => a.severity !== "INFO");   // the daily summary has its own card
+  setChildren("alerts", shown.length ? el("ul", { class: "plain" }, shown.slice(0, 15).map((a) =>
     el("li", { class: a.severity === "CRITICAL" ? "neg" : "warn", text: jst(a.at) + " [" + jaWord(a.severity) + "] " + ja(a.message) }))) : el("div", { class: "muted", text: "通知はありません" }));
 }
 
 async function refresh() {
   try {
-    const [s, p, ss, o, inc, intents, al, hold] = await Promise.all([get("/api/status"), get("/api/performance"), get("/api/sessions?limit=60"),
-      get("/api/observers"), get("/api/incidents"), get("/api/intents"), get("/api/alerts?limit=50"), get("/api/holdings")]);
-    renderStatus(s); renderRail(s, ss); renderPerf(p); renderHoldings(hold); renderDid(o, ss); renderSessions(ss); renderObservers(o); renderIncidents(inc); renderIntents(intents); renderAlerts(al);
+    const [s, p, ss, o, inc, intents, al, hold, summary] = await Promise.all([get("/api/status"), get("/api/performance"), get("/api/sessions?limit=60"),
+      get("/api/observers"), get("/api/incidents"), get("/api/intents"), get("/api/alerts?limit=50"), get("/api/holdings"), get("/api/summary")]);
+    renderStatus(s); renderRail(s, ss); renderPerf(p); renderHoldings(hold); renderDid(o, ss); renderSessions(ss); renderObservers(o); renderIncidents(inc); renderIntents(intents); renderAlerts(al); renderSummary(summary);
     document.getElementById("error").style.display = "none";
     document.getElementById("footer").textContent = "更新 " + jst(s.now) + " · 30秒ごとに自動更新 · 表示のみ（操作は CLI）。数字は直近のセッション時点で、リアルタイムではありません。";
   } catch (e) {

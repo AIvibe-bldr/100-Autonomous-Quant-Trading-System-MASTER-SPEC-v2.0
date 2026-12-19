@@ -362,3 +362,26 @@ def test_every_value_the_backend_can_send_has_a_japanese_word():
               + [status_file.STARTING, status_file.WAITING, status_file.RUNNING, status_file.FAILED, status_file.STOPPED])
     untranslated = [v for v, w in zip(values, _ja(values, "jaWord")) if v == w]
     assert untranslated == [], untranslated
+
+
+def test_the_daily_summary_is_built_from_the_recorded_sessions(state, tmp_path):
+    d = ops(state, tmp_path).daily_summary()["summary"]
+    last = ops(state, tmp_path).sessions(1)["sessions"][0]
+    assert d["session_date"] == "2026-08-14" and d["sessions"] == 4
+    assert d["equity"] == pytest.approx(last["equity"]) and d["start_equity"] == pytest.approx(670.0)
+    assert d["total_pct"] == pytest.approx(last["equity"] / 670.0 - 1.0)
+    assert len(d["holdings"]) == last["open_positions"]
+    assert any("670" not in x and "4/60" in x for x in d["outlook"])            # a short record is called short
+    assert "2026-08-17" in "\n".join(d["outlook"])                              # Friday -> next trading day Monday
+
+
+def test_the_summary_endpoint_needs_the_token_like_every_other_endpoint(state, tmp_path):
+    c = client(state, tmp_path, token="s3cret")
+    assert c.get("/api/summary").status_code == 401
+    ok = c.get("/api/summary", headers={"Authorization": "Bearer s3cret"})
+    assert ok.status_code == 200 and ok.json()["summary"]["session_date"] == "2026-08-14"
+
+
+def test_an_info_notice_is_not_listed_among_the_alerts_that_need_a_look():
+    html = OPS_HTML.read_text(encoding="utf-8")
+    assert 'a.severity !== "INFO"' in html and "innerHTML" not in html
