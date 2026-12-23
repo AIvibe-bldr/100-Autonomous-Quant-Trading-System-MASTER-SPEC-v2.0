@@ -385,3 +385,18 @@ def test_the_summary_endpoint_needs_the_token_like_every_other_endpoint(state, t
 def test_an_info_notice_is_not_listed_among_the_alerts_that_need_a_look():
     html = OPS_HTML.read_text(encoding="utf-8")
     assert 'a.severity !== "INFO"' in html and "innerHTML" not in html
+
+
+def test_every_menu_entry_has_a_page_and_every_rendered_target_exists():
+    """The menu, the route table, the CSS that shows a page and the page itself must agree, or a page is unreachable
+    or blank. Every id the script fills must exist too: a missing one makes refresh() fail for the whole page."""
+    html = OPS_HTML.read_text(encoding="utf-8")
+    menu = dict(re.findall(r'<a id="(t\w+)" href="#(\w+)"', html))
+    table = re.search(r"const VIEWS = \{(.+?)\};", html).group(1)
+    assert {i: v for v, i in re.findall(r'(\w+): "(t\w+)"', table)} == menu and len(menu) == 5
+    for view in menu.values():
+        assert f'<div class="view-{view}">' in html and f"body.v-{view} .view-{view}" in html, view
+    ids = re.findall(r'\bid="([\w-]+)"', html)
+    assert len(ids) == len(set(ids))
+    used = set(re.findall(r'(?:setChildren|getElementById|holdMsg|drawChart)\("([\w-]+)"', html))
+    assert used <= set(ids), f"missing elements: {sorted(used - set(ids))}"

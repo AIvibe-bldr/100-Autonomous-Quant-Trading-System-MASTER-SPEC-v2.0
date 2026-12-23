@@ -7,88 +7,92 @@
 <meta name="theme-color" content="#12100d">
 <title>運用ダッシュボード</title>
 <style>
-  :root { --bg:#12100d; --panel:#1b1814; --ink:#efe9df; --mute:#a9a193; --line:#34302a; --acc:#f0b24a; --up:#94d6a4; --dn:#f29a8a; --flat:#a9a193; --onacc:#12100d; --upbg:#17301f; --dnbg:#3a1d18; --warnbg:#33270f; --dnsoft:#6a3a33; }
+  :root { --bg:#12100d; --panel:#1b1814; --ink:#efe9df; --mute:#a9a193; --line:#34302a; --acc:#f0b24a; --up:#94d6a4; --dn:#f29a8a; --flat:#a9a193; --onacc:#12100d; --upbg:#17301f; --dnbg:#3a1d18; --warnbg:#33270f; --dnsoft:#a85a4e; --upsoft:#4f8a5e; --gold:#6b5426;
+    --serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP","Times New Roman",serif; }
   * { box-sizing: border-box; margin: 0; }
-  body { background: var(--bg); color: var(--ink); font: 16px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif; padding-bottom: 72px; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif; padding-bottom: 32px; }
   .num, .tile .v, .pl, .gl b, .tl { font-family: ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-variant-numeric: tabular-nums; }
+  h1, h2, .bn, .cv, .grp, .h4 .s, .symbtn, .sym { font-family: var(--serif); }
   :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   button, a { -webkit-tap-highlight-color: transparent; }
   /* top bar + tabs */
-  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 24px; border-bottom: 1px solid var(--line); }
-  .top h1 { font-size: 15px; letter-spacing: .18em; font-weight: 700; }
-  .badge { display: inline-block; padding: 0 8px; margin-left: 8px; font-size: 11px; letter-spacing: .06em; border: 1px solid var(--ink); }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 24px; border-bottom: 1px solid var(--gold); }
+  .top h1 { font-size: 20px; letter-spacing: .08em; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .top h1 svg { width: 26px; height: 26px; color: var(--acc); }
+  .badge { display: inline-block; padding: 0 8px; font: 700 11px/1.8 system-ui,sans-serif; letter-spacing: .06em; border: 1px solid var(--ink); border-radius: 4px; }
   .badge.live { background: var(--dn); color: var(--onacc); border-color: var(--dn); }
   .lamp { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
-  .lamp i { width: 12px; height: 12px; background: var(--up); } .lamp.warn i { background: var(--acc); } .lamp.bad i { background: var(--dn); }
-  nav.tabs { display: flex; gap: 4px; }
-  nav.tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; color: var(--mute); text-decoration: none; font-size: 14px; border-bottom: 3px solid transparent; }
-  nav.tabs a[aria-current="page"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--acc); }
-  .wrap { display: grid; grid-template-columns: 230px minmax(0,1fr); max-width: 1180px; margin: 0 auto; }
-  .rail { padding: 22px 22px 0; border-right: 1px solid var(--line); }
+  .lamp i { width: 12px; height: 12px; border-radius: 50%; background: var(--up); } .lamp.warn i { background: var(--acc); } .lamp.bad i { background: var(--dn); }
+  svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  /* PC: menu on the left. Phone: the same menu fixed at the bottom */
+  .shell { display: grid; grid-template-columns: 176px minmax(0,1fr); max-width: 1640px; margin: 0 auto; }
+  nav.tabs { position: sticky; top: 0; align-self: start; min-height: calc(100vh - 66px); padding: 16px 0; } .shell > div { border-left: 1px solid var(--gold); min-width: 0; }
+  nav.tabs a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 18px; color: var(--mute); text-decoration: none; font-size: 15px; border-left: 4px solid transparent; }
+  nav.tabs a svg { width: 22px; height: 22px; } nav.tabs a:hover { color: var(--ink); } nav.tabs a:focus-visible { outline-offset: -3px; }
+  nav.tabs a[aria-current="page"] { color: var(--acc); font-weight: 700; border-left-color: var(--acc); background: var(--warnbg); }
   main { padding: 22px 24px; min-width: 0; }
-  h2 { font-size: 12px; letter-spacing: .2em; color: var(--acc); margin-bottom: 10px; font-weight: 700; }
+  h2 { font-size: 17px; letter-spacing: .06em; color: var(--acc); margin-bottom: 8px; font-weight: 700; }
   h3 { font-size: 12px; color: var(--mute); margin: 12px 0 4px; font-weight: 700; }
   .up, .pos { color: var(--up); } .dn, .neg { color: var(--dn); } .warn { color: var(--acc); } .muted, .note { color: var(--mute); } .note { font-size: 13px; }
   /* views */
-  .view-home, .view-all, .view-full { display: none; }
-  body.v-home .view-home, body.v-all .view-all, body.v-full .view-full { display: block; }
-  body.v-home .rail { display: block; } body.v-all .rail, body.v-full .rail { display: none; } body.v-all .wrap, body.v-full .wrap { grid-template-columns: minmax(0,1fr); }
+  .view-home, .view-all, .view-perf, .view-log, .view-note { display: none; }
+  body.v-home .view-home, body.v-all .view-all, body.v-perf .view-perf, body.v-log .view-log, body.v-note .view-note { display: block; }
+  .headline { display: grid; grid-template-columns: minmax(0,1.7fr) minmax(300px,1fr); gap: 20px; align-items: stretch; margin-bottom: 20px; } .headline .card { margin: 0; }
+  @media (min-width: 1400px) { .duo { display: grid; grid-template-columns: minmax(0,1fr) 290px; gap: 20px; align-items: start; } .duo .pair { grid-template-columns: minmax(0,1fr); margin-top: 0; margin-bottom: 14px; } }
   /* timeline */
-  .tl { list-style: none; padding: 0 0 0 14px; border-left: 2px solid var(--ink); margin-bottom: 26px; }
+  .tl { list-style: none; padding: 0 0 0 14px; border-left: 2px solid var(--ink); margin: 0 0 14px 8px; }
   .tl li { position: relative; padding: 0 0 14px 12px; font-size: 13px; line-height: 1.45; font-family: "Hiragino Sans","Noto Sans JP",system-ui,sans-serif; }
   .tl li::before { content: ""; position: absolute; left: -21px; top: 5px; width: 10px; height: 10px; background: var(--bg); border: 2px solid var(--ink); }
   .tl li.now::before { background: var(--acc); border-color: var(--acc); } .tl li.future::before { border-style: dashed; }
   .tl time { display: block; font-size: 11.5px; color: var(--mute); font-family: ui-monospace,Menlo,Consolas,monospace; }
-  .kv { font-size: 13.5px; line-height: 2; margin-bottom: 20px; }
-  /* status strip + numbers */
-  .tiles { display: flex; gap: 30px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 6px; }
-  .tile .l { font-size: 11px; color: var(--mute); letter-spacing: .1em; } .tile .v { font-size: 22px; font-weight: 700; line-height: 1.2; } .tiles .tile:first-child .v { font-size: 48px; line-height: 1.1; }
-  .tile .s { font-size: 12px; color: var(--mute); }
-  .hero { border-left: 6px solid var(--up); background: var(--panel); padding: 8px 14px; margin: 14px 0 22px; }
+  .kv { font-size: 13.5px; line-height: 2; }
+  /* status + findings */
+  .hero { border-left: 6px solid var(--up); background: var(--panel); padding: 8px 14px; margin: 0 0 18px; border-radius: 0 6px 6px 0; }
   .hero.warn { border-left-color: var(--acc); } .hero.bad { border-left-color: var(--dn); }
   .hero .w { display: none; } .hero h2 { font-size: 18px; letter-spacing: 0; color: var(--ink); margin: 0; } .hero p { font-size: 14px; overflow-wrap: anywhere; }
-  .alerts { border: 1px solid var(--acc); background: var(--warnbg); padding: 10px 16px; margin-bottom: 18px; } .alerts.bad { border-color: var(--dn); background: var(--dnbg); }
+  .alerts ul { padding: 0; } .alerts { border-radius: 6px; border: 1px solid var(--acc); background: var(--warnbg); padding: 10px 16px; margin-bottom: 18px; } .alerts.bad { border-color: var(--dn); background: var(--dnbg); }
   .alerts b { display: block; } .alerts li { margin-left: 1.2em; font-size: 14px; overflow-wrap: anywhere; }
   /* holdings: grouped cards (phone/home), table (PC), heat map (盤) */
   .key { font-size: 12px; color: var(--mute); margin: 10px 0 0; }
   .more-link { all: unset; cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; color: var(--acc); font-weight: 700; border-bottom: 2px solid var(--acc); }
   .more-link:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .tag { white-space: nowrap; font-size: 11px; color: var(--dn); border: 1px solid var(--dn); padding: 0 6px; font-weight: 700; display: inline-block; margin-left: 6px; }
-  .grp { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 16px 0 0; padding: 6px 10px; border: 1px solid var(--line); background: var(--panel); font-size: 14px; font-weight: 700; color: var(--acc); }
+  .grp { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 16px 0 0; padding: 6px 10px; border: 1px solid var(--gold); border-radius: 6px; background: var(--panel); font-size: 15px; font-weight: 700; color: var(--acc); }
   .grp span { color: var(--mute); font-weight: 400; font-size: 12px; }
-  .hc { all: unset; box-sizing: border-box; display: block; width: 100%; cursor: pointer; padding: 12px 0 8px 12px; border-bottom: 1px solid var(--line); border-left: 4px solid var(--up); }
-  .hc.dn { border-left-color: var(--dn); } .hc.near { background: var(--dnbg); } .hc:hover { background: var(--panel); } .hc:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+  .hc { all: unset; box-sizing: border-box; position: relative; display: block; width: 100%; cursor: pointer; padding: 12px 8px 8px 16px; border-bottom: 1px solid var(--line); }
+  .hc::before { content: ""; position: absolute; left: 2px; top: 14px; width: 4px; height: 40px; border-radius: 2px; background: var(--up); }
+  .hc.dn::before { background: var(--dn); } .hc.near { background: var(--dnbg); border-radius: 6px; } .hc:hover { background: var(--panel); } .hc:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
   .h4 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "sym sym pl" "buy now gap"; gap: 6px 10px; align-items: start; }
   .a-sym { grid-area: sym; } .a-buy { grid-area: buy; } .a-now { grid-area: now; } .a-pl { grid-area: pl; text-align: right; } .a-gap { grid-area: gap; }
   @media (min-width: 640px) { .h4 { grid-template-columns: 90px repeat(4, minmax(0, 1fr)); grid-template-areas: "sym buy now pl gap"; } .a-pl { text-align: left; } }
-  .h4 .s { font-weight: 800; font-size: 17px; line-height: 1.2; } .h4 .c { font-size: 12px; color: var(--mute); }
+  .h4 .s { font-weight: 700; font-size: 21px; line-height: 1.2; } .h4 .c { font-size: 12px; color: var(--mute); }
   .st .k { display: block; font-size: 11px; color: var(--mute); line-height: 1.3; } .st b { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; } .st .s2 { display: block; font-size: 12px; }
   .st.pl b { font-size: 15px; }
   .gg { position: relative; height: 78px; margin: 4px 10px 0 0; }
-  .gg .tr { position: absolute; left: 0; right: 0; top: 36px; height: 2px; background: var(--line); }
-  .gg .sf, .mg .sf { position: absolute; left: 0; top: 36px; height: 2px; background: var(--dnsoft); }
+  .gg .tr { position: absolute; left: 0; right: 0; top: 35px; height: 4px; background: var(--upsoft); }
+  .gg .sf, .mg .sf { position: absolute; left: 0; top: 35px; height: 4px; background: var(--dnsoft); }
   .gg .tk { position: absolute; top: 30px; width: 2px; height: 14px; background: var(--mute); } .gg .tk.lo { left: 0; background: var(--dn); } .gg .tk.hi { right: 0; background: var(--up); } .gg .tk.en { background: var(--acc); top: 28px; height: 18px; }
   .gg .kn { position: absolute; top: 31px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transform: translateX(-6px); } .gg .kn.near, .mg .kn.near { background: var(--dn); }
   .gl { position: absolute; font-size: 11px; line-height: 1.25; color: var(--mute); white-space: nowrap; }
   .gl i { font-style: normal; display: block; } .gl b { font-weight: 600; font-size: 12.5px; color: var(--ink); }
   .gl.buy { top: 0; transform: translateX(-50%); text-align: center; } .gl.buy i, .gl.buy b { color: var(--acc); }
   .gl.lo, .gl.now, .gl.hi { top: 50px; } .gl.now { transform: translateX(-50%); text-align: center; } .gl.lo b { color: var(--dn); } .gl.hi b { color: var(--up); }
-  .ht { min-width: 880px; } .ht th, .ht td { white-space: nowrap; padding: 9px 10px; } .ht .ct { color: var(--mute); font-size: 12.5px; } .ht tr.near td { background: var(--dnbg); }
-  .symbtn { all: unset; cursor: pointer; font-weight: 800; font-size: 15px; min-height: 32px; display: inline-flex; align-items: center; border-bottom: 1px dotted var(--mute); } .symbtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .mg { position: relative; width: 140px; height: 16px; } .mg::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--line); }
-  .mg .sf { top: 7px; } .mg .tk { position: absolute; top: 2px; width: 2px; height: 12px; background: var(--acc); } .mg .kn { position: absolute; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transform: translateX(-6px); }
+  .ht { min-width: 820px; } .ht th, .ht td { white-space: nowrap; padding: 9px 7px; } .ht .ct span { display: inline-block; max-width: 130px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; color: var(--mute); font-size: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 0 8px; }
+  .framed { border: 1px solid var(--gold); border-radius: 8px; padding: 4px 8px; } .framed tr:last-child td { border-bottom: 0; } .ht tr.near td { background: var(--dnbg); }
+  .symbtn { all: unset; cursor: pointer; font-family: var(--serif); font-weight: 700; font-size: 17px; min-height: 32px; display: inline-flex; align-items: center; border-bottom: 1px dotted var(--mute); } .symbtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .mg { position: relative; width: 120px; margin: 0 6px; height: 16px; } .mg::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 4px; background: var(--upsoft); }
+  .mg .sf { top: 6px; } .mg .tk { position: absolute; top: 2px; width: 2px; height: 12px; background: var(--acc); } .mg .kn { position: absolute; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transform: translateX(-6px); }
   .heat .hsum { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; font-weight: 700; margin-bottom: 4px; } .heat .nr { color: var(--acc); margin-left: auto; }
   .hgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 4px; margin-top: 6px; }
-  .hw { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: 4px 2px; background: var(--panel); border: 1px solid var(--line); text-align: center; }
+  .hw { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 56px; padding: 4px 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; text-align: center; }
   .hw.up { background: var(--upbg); border-color: #24492f; } .hw.dn { background: var(--dnbg); border-color: #5a2f28; } .hw.near { border: 2px solid var(--ink); }
   .hw .hs { font-weight: 800; font-size: 13px; } .hw .hp { font-size: 12px; } .hw.up .hp { color: var(--up); } .hw.dn .hp { color: var(--dn); }
   .hw:hover { filter: brightness(1.2); } .hw:focus-visible { outline: 3px solid var(--acc); outline-offset: 1px; }
   .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0 14px; }
-  .controls select { font: inherit; font-size: 14px; min-height: 44px; padding: 0 10px; border: 1px solid var(--ink); background: var(--panel); color: var(--ink); }
-  .seg { display: inline-flex; border: 1px solid var(--ink); } .seg button { all: unset; cursor: pointer; min-height: 44px; padding: 0 18px; font-size: 14px; color: var(--ink); }
-  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 700; } .seg button:focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
-  .fchip { all: unset; cursor: pointer; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; }
-  .fchip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); } .fchip:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .controls select { font: inherit; font-size: 14px; min-height: 44px; padding: 0 10px; border: 1px solid var(--gold); border-radius: 6px; background: var(--panel); color: var(--ink); }
+  .seg { display: inline-flex; border: 1px solid var(--gold); border-radius: 6px; overflow: hidden; } .seg button { all: unset; cursor: pointer; min-height: 44px; padding: 0 18px; font-size: 14px; color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--acc); color: var(--onacc); font-weight: 700; } .seg button:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+  .fchip { all: unset; cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--gold); border-radius: 22px; background: var(--panel); font-size: 13px; }
+  .fchip[aria-pressed="true"] { background: var(--acc); color: var(--onacc); border-color: var(--acc); font-weight: 700; } .fchip:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   /* detail sheet */
   .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: flex-end; justify-content: center; z-index: 20; animation: fade .12s ease-out; }
   .sheet { background: var(--panel); width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; padding: 18px 20px 26px; border-top: 4px solid var(--acc); }
@@ -102,61 +106,77 @@
   .why .plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 4px; }
   .why .plan div { background: var(--bg); border: 1px solid var(--line); padding: 6px 10px; } .why .plan b { display: block; font-size: 16px; } .why .plan span { color: var(--mute); font-size: 12px; }
   /* top numbers + notes */
-  .bigs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
-  .bigstat { padding-right: 12px; min-width: 0; } .bigstat + .bigstat { padding: 0 0 0 16px; border-left: 1px solid var(--line); }
-  .bigstat .k, .cell .k { font-size: 12px; color: var(--acc); letter-spacing: .08em; } .cell .k { color: var(--mute); letter-spacing: 0; }
-  .bigstat .bn { font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; } .bigstat .bs { font-size: 13px; color: var(--mute); }
+  .bigs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-bottom: 1px solid var(--gold); padding-bottom: 12px; }
+  .bigstat { padding-right: 12px; min-width: 0; } .bigstat + .bigstat { padding: 0 0 0 16px; border-left: 1px solid var(--gold); }
+  .bigstat .k, .cell .k { font-size: 13px; color: var(--acc); letter-spacing: .08em; } .cell .k { color: var(--mute); letter-spacing: 0; }
+  .bigstat .bn { font-size: 52px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; } .bigstat .bs { font-size: 13px; color: var(--mute); }
   .bigstat .bs.pos { color: var(--up); } .bigstat .bs.neg { color: var(--dn); }
-  .strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); border-bottom: 1px solid var(--line); margin-bottom: 4px; }
-  .cell { padding: 10px 8px; text-align: center; border-right: 1px solid var(--line); } .cell:last-child { border-right: 0; } .cell .cv { font-size: 18px; font-weight: 600; white-space: nowrap; }
+  .strip { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); border-bottom: 1px solid var(--gold); }
+  .cell { padding: 10px 4px; text-align: center; border-left: 1px solid var(--line); } .cell:first-child { border-left: 0; } .cell .k { font-size: 12px; } .cell .cv { font-size: 20px; font-weight: 700; white-space: nowrap; }
   .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 18px; } .pair .card { margin: 0; }
-  .pair h2 { font-size: 15px; letter-spacing: .04em; } ul.bul { list-style: none; padding: 0; } ul.bul li { position: relative; padding: 4px 0 4px 16px; font-size: 14px; overflow-wrap: anywhere; } ul.bul li::before { content: ""; position: absolute; left: 0; top: 13px; width: 6px; height: 6px; background: var(--acc); }
-  @media (max-width: 420px) { .bigstat .bn { font-size: 30px; } }
+  ul.bul { list-style: none; padding: 0; } ul.bul li { position: relative; padding: 4px 0 4px 16px; font-size: 14px; overflow-wrap: anywhere; } ul.bul li::before { content: ""; position: absolute; left: 0; top: 13px; width: 6px; height: 6px; background: var(--acc); }
+  @media (max-width: 1100px) { .headline { grid-template-columns: minmax(0,1fr); } }
+  @media (max-width: 480px) { .bigstat .bn { font-size: 34px; } }
   /* chart + misc panels */
-  section, .card { background: var(--panel); border: 1px solid var(--line); padding: 16px 18px; margin-bottom: 14px; }
+  section, .card { background: var(--panel); border: 1px solid var(--gold); border-radius: 8px; padding: 16px 18px; margin-bottom: 14px; }
   .card h2, section h2 { margin-bottom: 8px; }
-  canvas { width: 100%; height: 150px; display: block; }
-  .bar { height: 8px; background: var(--line); margin: 8px 0 4px; } .bar i { display: block; height: 100%; background: var(--ink); }
+  canvas { width: 100%; height: 150px; display: block; } #chartbig { height: 260px; }
+  .bar { height: 8px; background: var(--line); margin: 8px 0 4px; } .bar i { display: block; height: 100%; background: var(--acc); }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; } .chip { border: 1px solid var(--ink); padding: 0 12px; font-size: 14px; } .chip.grey { border-color: var(--line); color: var(--mute); }
   details { margin: 4px 0; } summary { cursor: pointer; min-height: 32px; font-size: 14px; text-decoration: underline; }
-  ul.plain { list-style: none; padding: 0; } ul.plain li { padding: 3px 0; border-bottom: 1px solid var(--line); color: var(--mute); font-size: 13px; overflow-wrap: anywhere; }
+  ul.plain { list-style: none; padding: 0; } ul.plain li { padding: 3px 0; border-bottom: 1px solid var(--line); color: var(--mute); font-size: 13px; overflow-wrap: anywhere; } ul.plain li.msg { white-space: pre-line; color: var(--ink); padding: 8px 0; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
   .grid .card { margin-bottom: 0; padding: 10px 14px; } .grid .card .label { color: var(--mute); font-size: 12px; } .grid .card .value { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; } .grid .card .sub { color: var(--mute); font-size: 11px; }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; } th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   th { color: var(--mute); font-weight: 500; font-size: 12px; } th:first-child, td:first-child, td.l, th.l { text-align: left; }
-  .scroll { overflow-x: auto; } .scroll table { min-width: 520px; }
+  #sessions th, #sessions td { white-space: nowrap; } .scroll { overflow-x: auto; } .scroll table { min-width: 520px; }
   .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; } .cols { align-items: start; } .cols section { margin-bottom: 0; min-width: 0; } .cols .scroll table { min-width: 0; } .cols th, .cols td { white-space: normal; overflow-wrap: anywhere; }
   .banner { padding: 8px 12px; margin-bottom: 10px; font-size: 13px; border-left: 4px solid; } .banner.WARNING { background: var(--warnbg); border-color: var(--acc); } .banner.CRITICAL { background: var(--dnbg); border-color: var(--dn); } .banner.info { background: var(--panel); border-color: var(--ink); }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: var(--mute); }
-  #error { display: none; margin: 10px 24px 0; } footer { color: var(--mute); font-size: 12px; padding: 0 24px; max-width: 1180px; margin: 0 auto; }
-  /* phone: bottom tabs, one column */
-  @media (max-width: 760px) {
-    .top { padding: 10px 16px; } nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; background: var(--panel); border-top: 1px solid var(--line); gap: 0; }
-    nav.tabs a { flex: 1; justify-content: center; color: var(--mute); border-bottom: 0; border-top: 3px solid transparent; } nav.tabs a[aria-current="page"] { color: var(--ink); border-top-color: var(--acc); }
-    .wrap { grid-template-columns: minmax(0,1fr); } .rail { order: 2; border-right: 0; border-top: 1px solid var(--line); padding: 14px 16px 0; margin-top: 8px; }
-    .tl { display: flex; flex-wrap: wrap; gap: 6px 22px; border-left: 0; border-top: 2px solid var(--ink); padding: 12px 0 6px; margin-bottom: 8px; } .tl li { flex: 0 0 auto; padding: 0; } .tl li::before { display: none; }
-    main { padding: 16px; } .tiles .tile:first-child .v { font-size: 44px; } #error { margin: 10px 16px 0; } footer { padding: 0 16px; }
+  #error { display: none; margin: 10px 24px 0; } footer { color: var(--mute); font-size: 12px; padding: 0 24px; }
+  /* phone: menu at the bottom, one column; the chart moves below the notes */
+  @media (max-width: 899px) {
+    body { padding-bottom: 88px; } .top { padding: 10px 16px; } .top h1 svg { display: none; } .shell { grid-template-columns: minmax(0,1fr); }
+    nav.tabs { position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 10; display: flex; min-height: 0; padding: 0; background: var(--panel); border-top: 1px solid var(--gold); } .shell > div { border-left: 0; }
+    nav.tabs a { flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-height: 58px; padding: 0; font-size: 12px; border-left: 0; border-top: 3px solid transparent; } nav.tabs a[aria-current="page"] { border-top-color: var(--acc); }
+    main { padding: 16px; } #error { margin: 10px 16px 0; } footer { padding: 0 16px; }
+    body.v-home .view-home { display: flex; flex-direction: column; } .headline, .duo { display: contents; } .o1 { order: 1; } .o2 { order: 2; } .o3 { order: 3; } .o4 { order: 4; } .o5 { order: 5; }
+    .view-home .card, #holdings { margin: 0 0 14px; } .pair { margin: 0; gap: 0; } #summary { margin-bottom: 18px; }
+  }
+  @media (max-width: 560px) {
+    .strip { grid-template-columns: repeat(6, minmax(0,1fr)); } .cell { grid-column: span 2; } .cell:nth-child(n+4) { grid-column: span 3; border-top: 1px solid var(--line); } .cell:nth-child(4) { border-left: 0; }
+    .top h1 { font-size: 18px; letter-spacing: .04em; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<div class="top"><h1>運用ダッシュボード<span id="env" class="badge">…</span></h1>
-  <nav class="tabs" aria-label="画面の切り替え"><a id="tHome" href="#home">今日</a><a id="tAll" href="#all">銘柄</a><a id="tFull" href="#full">詳細</a></nav>
+<div class="top"><h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19l6-7 4 3 8-11"/></svg>運用ダッシュボード<span id="env" class="badge">…</span></h1>
   <span class="lamp" id="lamp"><i></i><span id="lampText">…</span></span></div>
+<div class="shell">
+  <nav class="tabs" aria-label="画面の切り替え">
+    <a id="tHome" href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>今日</a>
+    <a id="tAll" href="#all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>銘柄</a>
+    <a id="tPerf" href="#perf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-11"/></svg>成績</a>
+    <a id="tLog" href="#log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/></svg>ログ</a>
+    <a id="tNote" href="#note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></svg>通知</a>
+  </nav>
+<div>
 <div id="error" class="banner CRITICAL"></div>
-<div class="wrap"><aside class="rail view-home"><h2>今日の流れ</h2><ul class="tl" id="tl"></ul><h2>状態</h2><div class="kv" id="stt"></div></aside>
 <main>
 <div class="view-home">
-  <div class="tiles" id="tiles"></div>
-  <div id="hero"></div><div id="findings"></div><div id="summary"></div>
-  <h2>保有銘柄</h2>
-  <div id="holdings"></div>
-  <div id="notes"></div>
-  <div class="card" style="margin-top:22px"><h2>資産の推移</h2><canvas id="chart" width="800" height="150" role="img" aria-label="資産の推移の折れ線グラフ"></canvas>
-    <div class="note" style="display:flex;justify-content:space-between"><span id="d0"></span><span id="d1"></span></div>
-    <div class="bar"><i id="progress" style="width:0"></i></div><div class="note" id="perfWarn"></div></div>
-  <div class="card"><h2 id="didTitle">直近のセッションでしたこと</h2><div id="did"></div></div>
+  <div id="hero"></div><div id="findings"></div>
+  <div class="headline"><div id="summary" class="o1"></div>
+    <div class="card o4"><h2>資産の推移</h2><canvas id="chart" role="img" aria-label="資産の推移の折れ線グラフ"></canvas>
+      <div class="bar"><i id="progress" style="width:0"></i></div><div class="note" id="perfWarn"></div></div></div>
+  <div class="duo">
+    <div class="o2"><h2>保有銘柄</h2><div id="holdings"></div></div>
+    <div id="notes" class="o3"></div>
+  </div>
+  <div class="pair o5">
+    <div class="card"><h2 id="didTitle">直近のセッションでしたこと</h2><div id="did"></div></div>
+    <div class="card"><h2>今日の流れ</h2><ul class="tl" id="tl"></ul><div class="kv" id="stt"></div></div>
+  </div>
 </div>
 <div class="view-all">
   <h2 id="allTitle">持っている全ての銘柄</h2><div id="allHead" class="note"></div>
@@ -165,19 +185,26 @@
   <div class="controls" id="catChips" role="group" aria-label="系統で絞る"></div>
   <div id="allBody"></div>
 </div>
-<div class="view-full">
-<div class="grid" id="runnerCards"></div>
-<section><h2>成績</h2><div class="grid" id="perfCards"></div></section>
-<section><h2>セッション（新しい順）</h2><div class="scroll"><table id="sessions"></table></div></section>
-<section><h2>最新セッションの詳細</h2><div id="latest"></div></section>
-<div class="cols" id="observers"></div>
-<section><h2>障害（インシデント）</h2><div id="incidents"></div></section>
-<section><h2>人の意図</h2><div id="intents"></div></section>
-<section><h2>通知の履歴</h2><div id="alerts"></div></section>
+<div class="view-perf">
+  <h2>成績</h2><div id="perfError"></div><div class="grid" id="perfCards"></div>
+  <section><h2>資産の推移</h2><canvas id="chartbig" role="img" aria-label="資産の推移の折れ線グラフ（大）"></canvas></section>
+  <h2>検証の中身</h2><div class="cols" id="observers"></div>
 </div>
-</main></div>
-<div id="sheetHost"></div>
+<div class="view-log">
+  <h2>運用ログ</h2><div class="grid" id="runnerCards"></div>
+  <section><h2>セッション（新しい順）</h2><div class="scroll"><table id="sessions"></table></div></section>
+  <section><h2>最新セッションの詳細</h2><div id="latest"></div></section>
+  <section><h2>障害（インシデント）</h2><div id="incidents"></div></section>
+  <section><h2>人の意図</h2><div id="intents"></div></section>
+</div>
+<div class="view-note">
+  <section><h2>警告・緊急の通知</h2><div id="alerts"></div></section>
+  <section><h2>お知らせ（毎日のまとめ）</h2><div id="infos"></div></section>
+</div>
+</main>
 <footer id="footer"></footer>
+</div></div>
+<div id="sheetHost"></div>
 
 <script>
 "use strict";
@@ -248,6 +275,8 @@ const JA_RULES = [
   [/^malformed decision rejected \(§28\)$/, () => "AI の出力が不正な形式だったため却下（§28）"],
   [/^no stop plan — ([\s\S]*)$/, (m) => "損切り計画を作れず見送り — " + m[1]],
   [/^sizing rejected — ([\s\S]*)$/, (m) => "数量が決まらず見送り — " + jaBody(dropSym(m[1]))],
+  [/^not even one whole share fits the caps\/cash \(whole shares only\)$/, () => "1 株も買えません（1 株の値段が、使ってよい金額を超えています）"],
+  [/^見送りの理由: ([\s\S]+)（(\d+) 件）$/, (m) => "見送りの理由: " + jaBody(m[1]) + "（" + m[2] + " 件）"],
   [/^size rounds to zero \(caps\/liquidity\/cash too tight\)$/, () => "買える数が 0 株になります（上限・流動性・現金のどれかが足りません）"],
   [/^allocation skipped — ([\s\S]*)$/, (m) => "資金配分で見送り — " + m[1]],
   [/^audit unavailable — ([\s\S]*)$/, (m) => "独立監査が使えず見送り — " + m[1]],
@@ -317,21 +346,24 @@ function ja(t) {
 }
 // </ja-translator>
 
-function drawChart(series) {
-  const cv = document.getElementById("chart"), dpr = window.devicePixelRatio || 1;
-  const w = cv.clientWidth, h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr;
+function drawChart(id, series) {
+  const cv = document.getElementById(id), dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w) return;            // the view is hidden; route() draws it when shown
+  cv.width = w * dpr; cv.height = h * dpr;
   const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
   const css = getComputedStyle(document.documentElement);
-  if (series.length < 2) { g.fillStyle = css.getPropertyValue("--mute").trim() || "#5a665f"; g.font = "13px sans-serif"; g.fillText("2回以上セッションが終わると表示されます", 4, 24); return; }
-  const ys = series.map((s) => s.equity), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.15 || 1;
-  const T = 10, B = 6, x = (i) => 6 + (w - 12) * i / (series.length - 1);
-  const y = (v) => T + (h - T - B) * (1 - (v - (lo - pad)) / (hi - lo + 2 * pad));
-  const blue = css.getPropertyValue("--ink").trim();
-  g.beginPath(); series.forEach((s, i) => i ? g.lineTo(x(i), y(s.equity)) : g.moveTo(x(i), y(s.equity)));
-  g.lineTo(x(series.length - 1), h - B); g.lineTo(x(0), h - B); g.closePath(); g.fillStyle = blue + "18"; g.fill();
-  g.strokeStyle = blue; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath();
-  series.forEach((s, i) => i ? g.lineTo(x(i), y(s.equity)) : g.moveTo(x(i), y(s.equity))); g.stroke();
-  g.fillStyle = blue; g.beginPath(); g.arc(x(series.length - 1), y(ys[ys.length - 1]), 4, 0, 7); g.fill();
+  const mute = css.getPropertyValue("--mute").trim(), rule = css.getPropertyValue("--line").trim(), acc = css.getPropertyValue("--acc").trim();
+  if (series.length < 2) { g.fillStyle = mute; g.font = "13px sans-serif"; g.fillText("2回以上セッションが終わると表示されます", 4, 24); return; }
+  const ys = series.map((s) => s.equity), pad = (Math.max(...ys) - Math.min(...ys)) * 0.15 || 1;
+  const lo = Math.min(...ys) - pad, hi = Math.max(...ys) + pad, T = 10, B = 22, L = 62, R = 8;
+  const x = (i) => L + (w - L - R) * i / (series.length - 1), y = (v) => T + (h - T - B) * (1 - (v - lo) / (hi - lo));
+  g.font = "11px sans-serif"; g.fillStyle = mute; g.strokeStyle = rule; g.lineWidth = 1; g.textAlign = "right"; g.textBaseline = "middle";
+  for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3; g.beginPath(); g.moveTo(L, y(v)); g.lineTo(w - R, y(v)); g.stroke(); g.fillText(money(v), L - 6, y(v)); }
+  g.textBaseline = "alphabetic"; g.fillText(series[series.length - 1].date, w - R, h - 4); g.textAlign = "left"; g.fillText(series[0].date, L, h - 4);
+  const line = () => { g.beginPath(); series.forEach((s, i) => i ? g.lineTo(x(i), y(s.equity)) : g.moveTo(x(i), y(s.equity))); };
+  line(); g.lineTo(x(series.length - 1), h - B); g.lineTo(x(0), h - B); g.closePath(); g.fillStyle = acc + "22"; g.fill();
+  g.strokeStyle = acc; g.lineWidth = 2; g.lineJoin = "round"; line(); g.stroke();
+  g.fillStyle = acc; g.beginPath(); g.arc(x(series.length - 1), y(ys[ys.length - 1]), 4, 0, 7); g.fill();
 }
 
 const jstShort = (iso) => iso ? new Date(iso).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }) : "—";
@@ -343,7 +375,7 @@ function heroOf(s) {
   if (!r) return { level: "bad", word: "停止", head: "まだ動いていません。", text: "状態ファイルがありません。ランナーを起動してください。" };
   if (s.kill_switch.engaged) return { level: "bad", word: "停止", head: "緊急停止中です。", text: s.kill_switch.operator + ": " + s.kill_switch.reason };
   if (r.state === "FAILED") return { level: "bad", word: "停止", head: "異常で止まっています。", text: r.failure || "原因は障害の履歴を見てください。" };
-  if (s.overall === "CRITICAL") return { level: "bad", word: "要確認", head: "確認が必要です。", text: bad.length ? ja(bad[0].message) : "くわしい画面を見てください。" };
+  if (s.overall === "CRITICAL") return { level: "bad", word: "要確認", head: "確認が必要です。", text: bad.length ? ja(bad[0].message) : "「ログ」の画面を見てください。" };
   if (r.risk_state !== "NORMAL") return { level: "warn", word: "注意",
     head: r.risk_state === "HALT_NEW_ENTRIES" ? "新しい買いを止めています。" : "安全装置が働いています。",
     text: "持っている分の損切りは動いています（状態: " + jaWord(r.risk_state) + "）。" };
@@ -376,17 +408,15 @@ function renderStatus(s) {
 }
 
 let lastSeries = [];
-const tile = (l, v, sub, c) => el("div", { class: "tile" }, el("div", { class: "l", text: l }), el("div", { class: "v " + (c || ""), text: v }), sub ? el("div", { class: "s", text: sub }) : null);
+const drawCharts = () => { drawChart("chart", lastSeries); drawChart("chartbig", lastSeries); };
 function renderPerf(p) {
   const s = p.summary, last = (p.series || []).slice(-1)[0];
-  setChildren("tiles", errorBox(p), s ? null : el("div", { class: "muted", text: "まだセッションが記録されていません" }));
+  setChildren("perfError", errorBox(p));
   document.getElementById("progress").style.width = Math.min(100, 100 * (p.sessions || 0) / (p.proposed_min_sessions || 1)) + "%";
   document.getElementById("perfWarn").textContent = s ? "検証期間 " + p.sessions + " / " + p.proposed_min_sessions + " 営業日。" +
     (p.enough_sessions ? "" : "まだ短いので、増えた・減ったで良し悪しは判断できません。") : "";
   lastSeries = p.series || [];
-  document.getElementById("d0").textContent = lastSeries.length ? lastSeries[0].date : "";
-  document.getElementById("d1").textContent = lastSeries.length ? lastSeries[lastSeries.length - 1].date : "";
-  drawChart(lastSeries);
+  drawCharts();
   setChildren("perfCards", s ? [
     card("資産", money(s.end_equity), "開始 " + money(s.start_equity)),
     card("総リターン", signed(s.total_return, pct), null, cls(s.total_return)),
@@ -409,7 +439,7 @@ let holdData = null, catFilter = null, allMode = "board";
 function planBox(label, value, sub) { return el("div", {}, el("span", { text: label }), el("b", { text: value }), sub ? el("span", { text: sub }) : null); }
 const pctPos = (v, lo, hi) => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
 
-const rowsKey = () => el("p", { class: "key", text: "白い丸＝いまの価格 / 琥珀の縦線＝買値 / 赤みの帯＝損切りまでの距離。損切りに近いと丸が赤くなります。" });
+const rowsKey = () => el("p", { class: "key", text: "白い丸＝いまの価格 / 琥珀の縦線＝買値 / 赤の帯＝買値より下（損）、緑の帯＝買値より上（益）。損切りに近いと丸が赤くなります。" });
 const groupBy = (items) => {
   const m = new Map();
   for (const x of items) { const k = x.category || "未分類"; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }
@@ -427,7 +457,7 @@ function holdingCard(x) {
     const lo = pl.stop_price, hi = pl.profit_target, cl = (v, a, b) => Math.max(a, Math.min(b, v));
     const pb = pctPos(x.avg_cost, lo, hi), pn = pctPos(x.price, lo, hi);
     const lab = (cls2, name, val, left, ext) => el("span", { class: "gl " + cls2, style: ext ? ext : "left:" + left + "%" }, el("i", { text: name }), el("b", { class: "num", text: money(val) }));
-    gauge = el("div", { class: "gg" }, el("div", { class: "tr" }), el("div", { class: "sf", style: "width:" + pn + "%" }),
+    gauge = el("div", { class: "gg" }, el("div", { class: "tr" }), el("div", { class: "sf", style: "width:" + pb + "%" }),
       el("div", { class: "tk lo" }), el("div", { class: "tk hi" }), el("div", { class: "tk en", style: "left:" + pb + "%" }),
       el("div", { class: "kn" + (near ? " near" : ""), style: "left:" + pn + "%" }),
       lab("buy", "購入", x.avg_cost, cl(pb, 12, 88)), lab("lo", "損切り", lo, 0, "left:0;text-align:left"),
@@ -453,15 +483,15 @@ function holdingTable(items) {
     const pl = x.plan, near = isNear(x);
     const sym = el("button", { type: "button", class: "symbtn", "aria-label": x.symbol + " " + nameOf(x) + " 理由と計画を開く", text: x.symbol });
     sym.addEventListener("click", () => openSheet(x));
-    const mg = pl ? el("div", { class: "mg" }, el("div", { class: "sf", style: "width:" + pctPos(x.price, pl.stop_price, pl.profit_target) + "%" }), el("div", { class: "tk en", style: "left:" + pctPos(x.avg_cost, pl.stop_price, pl.profit_target) + "%" }), el("div", { class: "kn" + (near ? " near" : ""), style: "left:" + pctPos(x.price, pl.stop_price, pl.profit_target) + "%" })) : "—";
+    const mg = pl ? el("div", { class: "mg" }, el("div", { class: "sf", style: "width:" + pctPos(x.avg_cost, pl.stop_price, pl.profit_target) + "%" }), el("div", { class: "tk en", style: "left:" + pctPos(x.avg_cost, pl.stop_price, pl.profit_target) + "%" }), el("div", { class: "kn" + (near ? " near" : ""), style: "left:" + pctPos(x.price, pl.stop_price, pl.profit_target) + "%" })) : "—";
     const td = (c, v) => el("td", { class: c || "", text: v });
-    return el("tr", { class: near ? "near" : "" }, el("td", { class: "l" }, sym), td("l ct", x.category || "未分類"), td("", qtyText(x.qty)), td("num", money(x.avg_cost)), td("num", money(x.price)),
+    return el("tr", { class: near ? "near" : "" }, el("td", { class: "l" }, sym), el("td", { class: "l ct" }, el("span", { title: x.category || "未分類", text: x.category || "未分類" })), td("", qtyText(x.qty)), td("num", money(x.avg_cost)), td("num", money(x.price)),
       td("num " + cls(x.pnl), signed(x.pnl, money)), td("num " + cls(x.pnl), signed(x.pnl_pct, pct)),
       el("td", { class: "num " + (near ? "neg" : "") }, pl ? pct(dist(pl.stop_price, x.price), 1) : "—", near ? el("span", { class: "tag", text: "近い" }) : null),
       el("td", {}, mg), td("num", pl ? money(pl.stop_price) : "—"), td("num", pl ? money(pl.profit_target) : "—"));
   });
   const t = el("table", { class: "ht" }, el("thead", {}, el("tr", {}, head.map((h, i) => el("th", { class: i < 2 ? "l" : "", text: h })))), el("tbody", {}, rows));
-  return el("div", { class: "scroll" }, t);
+  return el("div", { class: "scroll framed" }, t);
 }
 
 // heat map (image: 保有銘柄マップ): one small tile per holding, grouped by category; green = profit, red = loss, bright frame = close to stop
@@ -539,12 +569,12 @@ function renderHoldings(h) {
   setChildren("holdings",
     el("div", { class: "note", style: "margin-bottom:4px" }, "全 " + h.holdings.length + " 銘柄の合計 ", el("b", { class: "num " + cls(pnl), text: signed(pnl, money) + "（" + signed(cost > 0 ? pnl / cost : 0, pct) + "）" }),
       "　現金 " + money(h.cash) + (many ? "　損切りに近い順など、" + picks.length + " 件を表示" : "")),
-    el("div", { class: "cards" }, groupedCards(picks)), rowsKey(), more,
+    wide.matches ? holdingTable(picks) : el("div", { class: "cards" }, groupedCards(picks)), rowsKey(), more,
     el("div", { class: "note", style: "margin-top:6px", text: h.session_date + " のセッション時点の値です（リアルタイムではありません）。" }));
   renderAll();
 }
 
-const wide = window.matchMedia("(min-width: 900px)");
+const wide = window.matchMedia("(min-width: 1280px)");
 function renderAll() {
   const h = holdData, host = document.getElementById("allBody");
   if (!h || !h.recorded) { host.replaceChildren(); return; }
@@ -566,15 +596,16 @@ function renderAll() {
   host.replaceChildren(allMode === "board" ? heatMap(items)
     : wide.matches ? holdingTable(items) : el("div", { class: "cards" }, groupedCards(items), rowsKey()));
 }
-wide.addEventListener("change", () => renderAll());
+wide.addEventListener("change", () => { if (holdData) renderHoldings(holdData); });
 
+const VIEWS = { home: "tHome", all: "tAll", perf: "tPerf", log: "tLog", note: "tNote" };
 function route() {
-  const view = location.hash === "#all" ? "all" : location.hash === "#full" ? "full" : "home";
+  const h = location.hash.slice(1), view = h === "full" ? "log" : h in VIEWS ? h : "home";   // #full: the old combined page
   document.body.className = "v-" + view;
-  for (const [id, v] of [["tHome", "home"], ["tAll", "all"], ["tFull", "full"]]) {
+  for (const [v, id] of Object.entries(VIEWS)) {
     const a = document.getElementById(id); if (v === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
-  if (view === "home") drawChart(lastSeries);
+  drawCharts();
   window.scrollTo(0, 0);
 }
 document.getElementById("mBoard").addEventListener("click", () => { allMode = "board"; renderAll(); });
@@ -709,8 +740,11 @@ function renderSummary(d) {
 }
 function renderAlerts(d) {
   const shown = (d.alerts || []).filter((a) => a.severity !== "INFO");   // the daily summary has its own card
-  setChildren("alerts", shown.length ? el("ul", { class: "plain" }, shown.slice(0, 15).map((a) =>
+  setChildren("alerts", shown.length ? el("ul", { class: "plain" }, shown.slice(0, 30).map((a) =>
     el("li", { class: a.severity === "CRITICAL" ? "neg" : "warn", text: jst(a.at) + " [" + jaWord(a.severity) + "] " + ja(a.message) }))) : el("div", { class: "muted", text: "通知はありません" }));
+  const infos = (d.alerts || []).filter((a) => a.severity === "INFO");
+  setChildren("infos", infos.length ? el("ul", { class: "plain" }, infos.slice(0, 15).map((a) => el("li", { class: "msg" }, el("div", { class: "note", text: jst(a.at) }), ja(a.message))))
+    : el("div", { class: "muted", text: "まだありません。セッションが終わると、その日のまとめが残ります。" }));
 }
 
 async function refresh() {
@@ -725,7 +759,7 @@ async function refresh() {
   }
 }
 route();
-refresh(); setInterval(refresh, 30000); window.addEventListener("resize", () => drawChart(lastSeries));
+refresh(); setInterval(refresh, 30000); window.addEventListener("resize", drawCharts);
 </script>
 </body>
 </html>
