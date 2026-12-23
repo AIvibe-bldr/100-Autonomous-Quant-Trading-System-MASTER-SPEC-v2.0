@@ -12,7 +12,7 @@ User=quant
 Group=quant
 WorkingDirectory=/opt/quant/app
 EnvironmentFile=/etc/quant/runner.env
-ExecStart=/opt/quant/venv/bin/python scripts/run_paper_runner.py --state-dir /var/lib/quant/paper-1 --resume-if-exists
+ExecStart=/opt/quant/venv/bin/python scripts/run_paper_runner.py --state-dir /var/lib/quant/paper-3 --resume-if-exists --broker alpaca-paper --real-data --cash 670.32
 # 異常終了（終了コード1）なら保存から再開する。systemctl stop（SIGTERM）は終了コード0で、再起動しない
 Restart=on-failure
 RestartSec=30

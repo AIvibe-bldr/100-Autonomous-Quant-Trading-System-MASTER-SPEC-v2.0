@@ -37,3 +37,14 @@ def test_a_resting_order_left_over_is_refused():
                                       order_type=OrderType.LIMIT, limit_price=50.0))
     kinds = {p.kind for p in fresh_account_problems(b, 670.0)}
     assert "open_order_present" in kinds
+
+
+def test_a_new_account_is_refused_when_the_first_reconciliation_would_halt_it():
+    """Observed 2026-12-22: the broker held 670.32 and --cash was 670.00. The start-up check (1.00 tolerance)
+    passed, then the per-session reconciliation (0.05) halted new entries. Both must use the same tolerance."""
+    from services.reconciliation.engine import CASH_TOLERANCE, ReconciliationEngine
+    assert ReconciliationEngine.__dataclass_fields__["cash_tolerance"].default == CASH_TOLERANCE
+    problems = fresh_account_problems(broker(670.32), 670.0)
+    assert [p.kind for p in problems] == ["cash"]
+    assert "670.32" in problems[0].detail
+    assert fresh_account_problems(broker(670.04), 670.0) == []

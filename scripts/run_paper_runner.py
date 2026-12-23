@@ -101,7 +101,9 @@ def _connect_alpaca_paper(args, *, fresh: bool):
             return None, ("a new account cannot start on this Alpaca account: "
                           + "; ".join(f"{m.kind} ({m.detail})" for m in problems)
                           + f"\nReset the Alpaca paper account to ${args.cash:.2f} with no positions or open "
-                            "orders (Alpaca dashboard > Paper > Reset account), or use --resume with the saved state.")
+                            "orders (Alpaca dashboard > Paper > Reset account), pass --cash equal to the broker's actual cash "
+                            "(the difference must be within 0.05, the per-session reconciliation tolerance), or use "
+                            "--resume with the saved state.")
     return broker, None
 
 

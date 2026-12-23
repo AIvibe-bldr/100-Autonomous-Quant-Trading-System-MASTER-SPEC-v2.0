@@ -29,12 +29,17 @@ class ReconciliationReport:
         return not self.mismatches
 
 
+# One tolerance for the per-session reconciliation AND the start-up check of a new account: a new account that
+# passes the start-up check with a bigger difference would be halted by its first reconciliation.
+CASH_TOLERANCE = 0.05
+
+
 @dataclass
 class ReconciliationEngine:
     broker: BrokerAdapter
     ledger: Ledger
     risk_controller: MasterRiskController
-    cash_tolerance: float = 0.05
+    cash_tolerance: float = CASH_TOLERANCE
     qty_tolerance: float = 1e-4
 
     def reconcile(self) -> ReconciliationReport:
@@ -81,7 +86,7 @@ class ReconciliationEngine:
 
 
 def fresh_account_problems(broker: BrokerAdapter, expected_cash: float,
-                           cash_tolerance: float = 1.0) -> list[Mismatch]:
+                           cash_tolerance: float = CASH_TOLERANCE) -> list[Mismatch]:
     """Why a NEW account cannot start on this broker account (empty list = it may).
 
     A new account has an empty ledger holding `expected_cash`. It is only the same account as the broker's if
