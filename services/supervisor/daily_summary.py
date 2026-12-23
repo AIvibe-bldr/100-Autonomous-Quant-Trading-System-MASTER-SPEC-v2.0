@@ -91,7 +91,7 @@ def build_daily_summary(records: Sequence[SessionRecord], next_session: Optional
         "equity": rec.equity, "cash": rec.cash, "start_equity": start,
         "day_pnl": rec.day_pnl, "day_pct": rec.day_pnl / before if before > 0 else 0.0,
         "total_pnl": rec.equity - start, "total_pct": rec.equity / start - 1.0 if start > 0 else 0.0,
-        "drawdown": rec.drawdown, "risk_state": rec.risk_state,
+        "max_drawdown": max(r.drawdown for r in recs), "risk_state": rec.risk_state,
         "fills": detail.get("fills", []), "stops_triggered": rec.stops_triggered,
         "holdings": holdings,
         "learnings": _learnings(rec, detail, len(recs), fills_total),
@@ -104,7 +104,7 @@ def render_text(s: dict[str, Any]) -> str:
     lines = [
         f"【{s['session_date']} の結果】",
         f"今日 {_pct(s['day_pct'])}（{_usd(s['day_pnl'])}）／ 開始からの合計 {_pct(s['total_pct'])}（{_usd(s['total_pnl'])}）",
-        f"総資産 {_usd(s['equity'])}（現金 {_usd(s['cash'])}）／ 最大の落ち込み {s['drawdown'] * 100:.2f}%",
+        f"総資産 {_usd(s['equity'])}（現金 {_usd(s['cash'])}）／ 最大の落ち込み {s['max_drawdown'] * 100:.2f}%",
     ]
     if s["fills"]:
         lines.append("今日の約定: " + "、".join(

@@ -698,7 +698,7 @@ function renderSummary(d) {
       big("本日の損益", signed(s.day_pct, (v) => pct(v)), signed(s.day_pnl, money), tone(s.day_pnl), tone(s.day_pnl))),
     el("div", { class: "strip" },
       cell("開始から", signed(s.total_pct, (v) => pct(v)), tone(s.total_pnl)), cell("現金", money(s.cash)),
-      cell("最大の落ち込み", pct(s.drawdown), s.drawdown > 0.05 ? "warn" : ""), cell("検証", s.sessions + " / " + s.min_sessions + " 日"),
+      cell("最大の落ち込み", pct(s.max_drawdown), s.max_drawdown > 0.05 ? "warn" : ""), cell("検証", s.sessions + " / " + s.min_sessions + " 日"),
       cell("約定", s.fills_total + " / " + s.min_fills + " 件")));
   const did = s.fills.map((f) => f.symbol + " " + (f.side === "BUY" ? "買い" : "売り") + " " + String(Number(Number(f.qty).toFixed(4))) + "株");
   setChildren("notes",

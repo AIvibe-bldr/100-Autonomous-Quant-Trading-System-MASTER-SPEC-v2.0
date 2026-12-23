@@ -82,3 +82,11 @@ def test_the_discord_text_fits_one_webhook_post_even_when_busy():
 def test_the_next_trading_day_is_shown_when_known():
     s = build_daily_summary([_rec("2026-12-22", 670.0, 0.0)], next_session=date(2026, 12, 23))
     assert "2026-12-23" in render_text(s)
+
+
+def test_the_largest_drop_is_the_worst_of_all_sessions_not_the_last_day():
+    """Labelled 最大の落ち込み, but it carried only the last session's drawdown: a recovered account showed ~0%."""
+    recs = [_rec("2026-12-21", 662.0, -8.0, drawdown=0.0111), _rec("2026-12-22", 672.0, 10.0, drawdown=0.0001)]
+    s = build_daily_summary(recs)
+    assert s["max_drawdown"] == 0.0111
+    assert "最大の落ち込み 1.11%" in render_text(s)
