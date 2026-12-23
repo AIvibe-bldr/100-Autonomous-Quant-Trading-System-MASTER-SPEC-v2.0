@@ -10,7 +10,7 @@
   :root { --bg:#12100d; --panel:#1b1814; --ink:#efe9df; --mute:#a9a193; --line:#34302a; --acc:#f0b24a; --up:#94d6a4; --dn:#f29a8a; --flat:#a9a193; --onacc:#12100d; --upbg:#17301f; --dnbg:#3a1d18; --warnbg:#33270f; --dnsoft:#6a3a33; }
   * { box-sizing: border-box; margin: 0; }
   body { background: var(--bg); color: var(--ink); font: 16px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif; padding-bottom: 72px; }
-  .num, .tile .v, .box-pct, .pl, .g .l, .tl { font-family: ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-variant-numeric: tabular-nums; }
+  .num, .tile .v, .pl, .gl b, .tl { font-family: ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-variant-numeric: tabular-nums; }
   :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   button, a { -webkit-tap-highlight-color: transparent; }
   /* top bar + tabs */
@@ -49,31 +49,40 @@
   .hero .w { display: none; } .hero h2 { font-size: 18px; letter-spacing: 0; color: var(--ink); margin: 0; } .hero p { font-size: 14px; overflow-wrap: anywhere; }
   .alerts { border: 1px solid var(--acc); background: var(--warnbg); padding: 10px 16px; margin-bottom: 18px; } .alerts.bad { border-color: var(--dn); background: var(--dnbg); }
   .alerts b { display: block; } .alerts li { margin-left: 1.2em; font-size: 14px; overflow-wrap: anywhere; }
-  /* gauge rows (方向3) */
-  .rows .hd, .r { display: grid; grid-template-columns: minmax(170px,290px) minmax(0,1fr) 100px; gap: 18px; align-items: center; }
-  .rows .hd { font-size: 11px; color: var(--mute); letter-spacing: .1em; padding: 0 0 6px; border-bottom: 2px solid var(--ink); }
-  .r { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(170px,290px) minmax(0,1fr) 100px; gap: 18px; align-items: center; width: 100%; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
-  .r:hover { background: var(--panel); } .r:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
-  .r .c.b { color: var(--ink); opacity: .75; } .r .s { font-weight: 800; font-size: 17px; } .r .c { font-size: 12px; color: var(--mute); line-height: 1.3; overflow-wrap: anywhere; }
-  .tag { white-space: nowrap; font-size: 11px; color: var(--acc); border: 1px solid var(--acc); padding: 0 6px; margin-left: 6px; font-weight: 700; }
-  .g { position: relative; height: 32px; } .g .tr { position: absolute; left: 0; right: 0; top: 11px; height: 4px; background: var(--line); }
-  .g .sf { position: absolute; left: 0; top: 11px; height: 4px; background: var(--dnsoft); } .g .e { position: absolute; top: 5px; width: 2px; height: 16px; background: var(--mute); }
-  .g .p { position: absolute; top: 2px; width: 5px; height: 22px; background: var(--ink); transform: translateX(-2px); } .r.near .g .p { background: var(--dn); }
-  .g .l { position: absolute; top: 21px; font-size: 10.5px; color: var(--mute); }
-  .r .v { text-align: right; font-weight: 700; font-size: 18px; line-height: 1.2; } .r .v small { display: block; font-size: 12px; font-weight: 400; color: var(--mute); }
+  /* holdings: grouped cards (phone/home), table (PC), heat map (盤) */
   .key { font-size: 12px; color: var(--mute); margin: 10px 0 0; }
-  .more-link { all: unset; cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; color: var(--ink); font-weight: 700; border-bottom: 2px solid var(--ink); }
+  .more-link { all: unset; cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; color: var(--acc); font-weight: 700; border-bottom: 2px solid var(--acc); }
   .more-link:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  /* 盤: equal windows, green = profit, red = loss */
-  .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: 176px; gap: 10px; }
-  .win { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; border-radius: 0; overflow: hidden; color: var(--ink); background: var(--panel); border: 1px solid var(--line); min-width: 0; }
-  .win.up { background: var(--upbg); border-color: var(--up); } .win.dn { background: var(--dnbg); border-color: var(--dn); }
-  .win.up .box-pct { color: var(--up); } .win.dn .box-pct { color: var(--dn); }
-  .win:hover { filter: brightness(1.08); } .win:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .wt { display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; background: rgba(255,255,255,.06); font-weight: 800; font-size: 14px; letter-spacing: .04em; }
-  .wb { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 10px; }
-  .box-pct { font-size: 26px; font-weight: 700; line-height: 1.15; } .wb .a { font-size: 13px; opacity: .95; }
-  .wf { padding: 0 10px 8px; font-size: 12px; line-height: 1.35; opacity: .97; } .wf div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wf .n { font-weight: 700; font-size: 13px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 2.7em; }
+  .tag { white-space: nowrap; font-size: 11px; color: var(--dn); border: 1px solid var(--dn); padding: 0 6px; font-weight: 700; display: inline-block; margin-left: 6px; }
+  .grp { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 16px 0 0; padding: 6px 10px; border: 1px solid var(--line); background: var(--panel); font-size: 14px; font-weight: 700; color: var(--acc); }
+  .grp span { color: var(--mute); font-weight: 400; font-size: 12px; }
+  .hc { all: unset; box-sizing: border-box; display: block; width: 100%; cursor: pointer; padding: 12px 0 8px 12px; border-bottom: 1px solid var(--line); border-left: 4px solid var(--up); }
+  .hc.dn { border-left-color: var(--dn); } .hc.near { background: var(--dnbg); } .hc:hover { background: var(--panel); } .hc:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+  .h4 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "sym sym pl" "buy now gap"; gap: 6px 10px; align-items: start; }
+  .a-sym { grid-area: sym; } .a-buy { grid-area: buy; } .a-now { grid-area: now; } .a-pl { grid-area: pl; text-align: right; } .a-gap { grid-area: gap; }
+  @media (min-width: 640px) { .h4 { grid-template-columns: 90px repeat(4, minmax(0, 1fr)); grid-template-areas: "sym buy now pl gap"; } .a-pl { text-align: left; } }
+  .h4 .s { font-weight: 800; font-size: 17px; line-height: 1.2; } .h4 .c { font-size: 12px; color: var(--mute); }
+  .st .k { display: block; font-size: 11px; color: var(--mute); line-height: 1.3; } .st b { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; } .st .s2 { display: block; font-size: 12px; }
+  .st.pl b { font-size: 15px; }
+  .gg { position: relative; height: 78px; margin: 4px 10px 0 0; }
+  .gg .tr { position: absolute; left: 0; right: 0; top: 36px; height: 2px; background: var(--line); }
+  .gg .sf, .mg .sf { position: absolute; left: 0; top: 36px; height: 2px; background: var(--dnsoft); }
+  .gg .tk { position: absolute; top: 30px; width: 2px; height: 14px; background: var(--mute); } .gg .tk.lo { left: 0; background: var(--dn); } .gg .tk.hi { right: 0; background: var(--up); } .gg .tk.en { background: var(--acc); top: 28px; height: 18px; }
+  .gg .kn { position: absolute; top: 31px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transform: translateX(-6px); } .gg .kn.near, .mg .kn.near { background: var(--dn); }
+  .gl { position: absolute; font-size: 11px; line-height: 1.25; color: var(--mute); white-space: nowrap; }
+  .gl i { font-style: normal; display: block; } .gl b { font-weight: 600; font-size: 12.5px; color: var(--ink); }
+  .gl.buy { top: 0; transform: translateX(-50%); text-align: center; } .gl.buy i, .gl.buy b { color: var(--acc); }
+  .gl.lo, .gl.now, .gl.hi { top: 50px; } .gl.now { transform: translateX(-50%); text-align: center; } .gl.lo b { color: var(--dn); } .gl.hi b { color: var(--up); }
+  .ht { min-width: 880px; } .ht th, .ht td { white-space: nowrap; padding: 9px 10px; } .ht .ct { color: var(--mute); font-size: 12.5px; } .ht tr.near td { background: var(--dnbg); }
+  .symbtn { all: unset; cursor: pointer; font-weight: 800; font-size: 15px; min-height: 32px; display: inline-flex; align-items: center; border-bottom: 1px dotted var(--mute); } .symbtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .mg { position: relative; width: 140px; height: 16px; } .mg::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--line); }
+  .mg .sf { top: 7px; } .mg .tk { position: absolute; top: 2px; width: 2px; height: 12px; background: var(--acc); } .mg .kn { position: absolute; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transform: translateX(-6px); }
+  .heat .hsum { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; font-weight: 700; margin-bottom: 4px; } .heat .nr { color: var(--acc); margin-left: auto; }
+  .hgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 4px; margin-top: 6px; }
+  .hw { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: 4px 2px; background: var(--panel); border: 1px solid var(--line); text-align: center; }
+  .hw.up { background: var(--upbg); border-color: #24492f; } .hw.dn { background: var(--dnbg); border-color: #5a2f28; } .hw.near { border: 2px solid var(--ink); }
+  .hw .hs { font-weight: 800; font-size: 13px; } .hw .hp { font-size: 12px; } .hw.up .hp { color: var(--up); } .hw.dn .hp { color: var(--dn); }
+  .hw:hover { filter: brightness(1.2); } .hw:focus-visible { outline: 3px solid var(--acc); outline-offset: 1px; }
   .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0 14px; }
   .controls select { font: inherit; font-size: 14px; min-height: 44px; padding: 0 10px; border: 1px solid var(--ink); background: var(--panel); color: var(--ink); }
   .seg { display: inline-flex; border: 1px solid var(--ink); } .seg button { all: unset; cursor: pointer; min-height: 44px; padding: 0 18px; font-size: 14px; color: var(--ink); }
@@ -92,6 +101,17 @@
   .why h4 { font-size: 12px; color: var(--mute); margin: 14px 0 2px; font-weight: 700; letter-spacing: .08em; } .why p { overflow-wrap: anywhere; font-size: 15px; }
   .why .plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 4px; }
   .why .plan div { background: var(--bg); border: 1px solid var(--line); padding: 6px 10px; } .why .plan b { display: block; font-size: 16px; } .why .plan span { color: var(--mute); font-size: 12px; }
+  /* top numbers + notes */
+  .bigs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .bigstat { padding-right: 12px; min-width: 0; } .bigstat + .bigstat { padding: 0 0 0 16px; border-left: 1px solid var(--line); }
+  .bigstat .k, .cell .k { font-size: 12px; color: var(--acc); letter-spacing: .08em; } .cell .k { color: var(--mute); letter-spacing: 0; }
+  .bigstat .bn { font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; } .bigstat .bs { font-size: 13px; color: var(--mute); }
+  .bigstat .bs.pos { color: var(--up); } .bigstat .bs.neg { color: var(--dn); }
+  .strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  .cell { padding: 10px 8px; text-align: center; border-right: 1px solid var(--line); } .cell:last-child { border-right: 0; } .cell .cv { font-size: 18px; font-weight: 600; white-space: nowrap; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 18px; } .pair .card { margin: 0; }
+  .pair h2 { font-size: 15px; letter-spacing: .04em; } ul.bul { list-style: none; padding: 0; } ul.bul li { position: relative; padding: 4px 0 4px 16px; font-size: 14px; overflow-wrap: anywhere; } ul.bul li::before { content: ""; position: absolute; left: 0; top: 13px; width: 6px; height: 6px; background: var(--acc); }
+  @media (max-width: 420px) { .bigstat .bn { font-size: 30px; } }
   /* chart + misc panels */
   section, .card { background: var(--panel); border: 1px solid var(--line); padding: 16px 18px; margin-bottom: 14px; }
   .card h2, section h2 { margin-bottom: 8px; }
@@ -116,8 +136,6 @@
     .wrap { grid-template-columns: minmax(0,1fr); } .rail { order: 2; border-right: 0; border-top: 1px solid var(--line); padding: 14px 16px 0; margin-top: 8px; }
     .tl { display: flex; flex-wrap: wrap; gap: 6px 22px; border-left: 0; border-top: 2px solid var(--ink); padding: 12px 0 6px; margin-bottom: 8px; } .tl li { flex: 0 0 auto; padding: 0; } .tl li::before { display: none; }
     main { padding: 16px; } .tiles .tile:first-child .v { font-size: 44px; } #error { margin: 10px 16px 0; } footer { padding: 0 16px; }
-    .rows .hd { display: none; } .r { grid-template-columns: minmax(0,1fr) auto; gap: 4px 10px; } .r .g { grid-column: 1 / -1; order: 3; }
-    .board { grid-template-columns: repeat(2, minmax(0,1fr)); } .box-pct { font-size: 24px; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -132,8 +150,9 @@
 <div class="view-home">
   <div class="tiles" id="tiles"></div>
   <div id="hero"></div><div id="findings"></div><div id="summary"></div>
-  <h2>気にしてほしい銘柄　<span style="font-weight:400;letter-spacing:0">損切り ─ 現在 ─ 目標 の位置</span></h2>
+  <h2>保有銘柄</h2>
   <div id="holdings"></div>
+  <div id="notes"></div>
   <div class="card" style="margin-top:22px"><h2>資産の推移</h2><canvas id="chart" width="800" height="150" role="img" aria-label="資産の推移の折れ線グラフ"></canvas>
     <div class="note" style="display:flex;justify-content:space-between"><span id="d0"></span><span id="d1"></span></div>
     <div class="bar"><i id="progress" style="width:0"></i></div><div class="note" id="perfWarn"></div></div>
@@ -360,11 +379,7 @@ let lastSeries = [];
 const tile = (l, v, sub, c) => el("div", { class: "tile" }, el("div", { class: "l", text: l }), el("div", { class: "v " + (c || ""), text: v }), sub ? el("div", { class: "s", text: sub }) : null);
 function renderPerf(p) {
   const s = p.summary, last = (p.series || []).slice(-1)[0];
-  setChildren("tiles", errorBox(p), s ? [
-    tile("いまの資産", money(s.end_equity), "はじめは " + money(s.start_equity) + "。" + signed(s.end_equity - s.start_equity, money) + "（" + signed(s.total_return, pct) + "）"),
-    tile("直近の増減", last ? signed(last.day_pnl, money) : "—", last ? last.date + " のセッション" : null, last ? cls(last.day_pnl) : ""),
-    tile("いちばん減った幅", pct(s.max_drawdown), "これまでの高値からの最大の落ち込み", s.max_drawdown > 0.05 ? "warn" : ""),
-  ] : el("div", { class: "muted", text: "まだセッションが記録されていません" }));
+  setChildren("tiles", errorBox(p), s ? null : el("div", { class: "muted", text: "まだセッションが記録されていません" }));
   document.getElementById("progress").style.width = Math.min(100, 100 * (p.sessions || 0) / (p.proposed_min_sessions || 1)) + "%";
   document.getElementById("perfWarn").textContent = s ? "検証期間 " + p.sessions + " / " + p.proposed_min_sessions + " 営業日。" +
     (p.enough_sessions ? "" : "まだ短いので、増えた・減ったで良し悪しは判断できません。") : "";
@@ -394,37 +409,75 @@ let holdData = null, catFilter = null, allMode = "board";
 function planBox(label, value, sub) { return el("div", {}, el("span", { text: label }), el("b", { text: value }), sub ? el("span", { text: sub }) : null); }
 const pctPos = (v, lo, hi) => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
 
-// one row: name | where the price sits between stop and target | P&L
-function holdingRow(x) {
-  const pl = x.plan, near = !!pl && dist(pl.stop_price, x.price) < NEAR_STOP;
-  let gauge = el("div", { class: "g" });
+const rowsKey = () => el("p", { class: "key", text: "白い丸＝いまの価格 / 琥珀の縦線＝買値 / 赤みの帯＝損切りまでの距離。損切りに近いと丸が赤くなります。" });
+const groupBy = (items) => {
+  const m = new Map();
+  for (const x of items) { const k = x.category || "未分類"; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }
+  return [...m.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+};
+const groupHead = (name, n) => el("div", { class: "grp", role: "heading", "aria-level": "3" }, name, el("span", { text: n + " 件" }));
+const isNear = (x) => !!x.plan && dist(x.plan.stop_price, x.price) < NEAR_STOP;
+const stat = (label, value, c, area) => el("div", { class: "st " + (area || "") }, el("span", { class: "k", text: label }), el("b", { class: "num " + (c || ""), text: value }));
+
+// phone / home card: numbers on top, then stop ─ buy ─ now ─ target on one line
+function holdingCard(x) {
+  const pl = x.plan, near = isNear(x), gap = pl ? dist(pl.stop_price, x.price) : null;
+  let gauge;
   if (pl) {
-    const lo = pl.stop_price, hi = pl.profit_target;
-    gauge.append(el("div", { class: "tr" }), el("div", { class: "sf", style: "width:" + pctPos(x.price, lo, hi) + "%" }),
-      el("div", { class: "e", style: "left:" + pctPos(x.avg_cost, lo, hi) + "%" }), el("div", { class: "p", style: "left:" + pctPos(x.price, lo, hi) + "%" }),
-      el("span", { class: "l", style: "left:0", text: money(lo) }), el("span", { class: "l", style: "right:0", text: money(hi) }));
-  } else gauge.append(el("span", { class: "warn note", text: "計画の記録がありません" }));
-  const b = el("button", { type: "button", class: "r" + (near ? " near" : ""), "aria-label": x.symbol + " " + nameOf(x) + " " + signed(x.pnl_pct, pct) + (near ? " 損切りに近い" : "") + " 理由と計画を開く" },
-    el("div", {}, el("span", { class: "s", text: x.symbol }), near ? el("span", { class: "tag", text: "損切り近い" }) : null,
-      el("div", { class: "c", text: nameOf(x) + (x.category ? "・" + x.category : "") }),
-      x.business ? el("div", { class: "c b", text: x.business }) : null),
-    gauge,
-    el("div", { class: "v pl " + cls(x.pnl) }, arrow(x.pnl) + " " + signed(x.pnl_pct, pct), el("small", { text: signed(x.pnl, money) })));
+    const lo = pl.stop_price, hi = pl.profit_target, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    const pb = pctPos(x.avg_cost, lo, hi), pn = pctPos(x.price, lo, hi);
+    const lab = (cls2, name, val, left, ext) => el("span", { class: "gl " + cls2, style: ext ? ext : "left:" + left + "%" }, el("i", { text: name }), el("b", { class: "num", text: money(val) }));
+    gauge = el("div", { class: "gg" }, el("div", { class: "tr" }), el("div", { class: "sf", style: "width:" + pn + "%" }),
+      el("div", { class: "tk lo" }), el("div", { class: "tk hi" }), el("div", { class: "tk en", style: "left:" + pb + "%" }),
+      el("div", { class: "kn" + (near ? " near" : ""), style: "left:" + pn + "%" }),
+      lab("buy", "購入", x.avg_cost, cl(pb, 12, 88)), lab("lo", "損切り", lo, 0, "left:0;text-align:left"),
+      lab("now", "現在", x.price, cl(pn, 28, 72)), lab("hi", "目標", hi, 0, "right:0;text-align:right"));
+  } else gauge = el("div", { class: "warn note", text: "計画の記録がありません" });
+  const b = el("button", { type: "button", class: "hc " + (x.pnl < 0 ? "dn" : "up") + (near ? " near" : ""),
+    "aria-label": x.symbol + " " + nameOf(x) + " " + qtyText(x.qty) + "株 " + signed(x.pnl_pct, pct) + (near ? " 損切りに近い" : "") + " 理由と計画を開く" },
+    el("div", { class: "h4" },
+      el("div", { class: "a-sym" }, el("span", { class: "s", text: x.symbol }), el("div", { class: "c", text: qtyText(x.qty) + " 株" })),
+      stat("購入価格", money(x.avg_cost), "", "a-buy"), stat("現在価格", money(x.price), "", "a-now"),
+      el("div", { class: "st a-pl pl " + cls(x.pnl) }, el("span", { class: "k", text: "損益" }), el("b", { class: "num", text: arrow(x.pnl) + " " + signed(x.pnl_pct, pct) }), el("span", { class: "num s2", text: signed(x.pnl, money) })),
+      el("div", { class: "st a-gap" }, el("span", { class: "k", text: "損切りまで" }), el("b", { class: "num " + (near ? "neg" : ""), text: gap == null ? "—" : pct(gap, 1) }), near ? el("span", { class: "tag", text: "損切り近い" }) : null)),
+    gauge);
   b.addEventListener("click", () => openSheet(x));
   return b;
 }
-const rowsHead = () => el("div", { class: "hd" }, el("span", { text: "銘柄" }), el("span", { text: "損切りライン ← → 目標" }), el("span", { style: "text-align:right", text: "損益" }));
-const rowsKey = () => el("p", { class: "key", text: "黒い縦線＝いまの価格 / 灰色の縦線＝買値 / 赤みの帯＝損切りまでの距離。損切りに近いと黒線が赤になります。" });
+const groupedCards = (items) => groupBy(items).map(([k, xs]) => [groupHead(k, xs.length), xs.map(holdingCard)]);
 
-// one equal-size window: green = profit, red = loss
-function holdingWindow(x) {
-  const t = x.pnl > 0 ? "up" : x.pnl < 0 ? "dn" : "fl";
-  const b = el("button", { type: "button", class: "win " + t, "aria-label": x.symbol + " " + nameOf(x) + (x.category ? "、" + x.category : "") + "、" + (x.pnl > 0 ? "利益" : x.pnl < 0 ? "損失" : "損益なし") + " " + signed(x.pnl_pct, pct) + "、資産の" + pct(x.weight, 0) + "。理由と計画を開く" },
-    el("div", { class: "wt" }, el("span", { text: x.symbol }), el("span", { "aria-hidden": "true", text: arrow(x.pnl) })),
-    el("div", { class: "wb" }, el("div", { class: "box-pct", text: signed(x.pnl_pct, pct) }), el("div", { class: "a num", text: signed(x.pnl, money) })),
-    el("div", { class: "wf" }, el("div", { class: "n", text: nameOf(x) }), el("div", { text: x.category || "系統は未登録" })));
+// PC table: the same facts as columns (image: 銘柄・区分・株数・購入単価・現在価格・損益・損切りまで・位置・損切り・目標)
+function holdingTable(items) {
+  const head = ["銘柄", "区分", "株数", "購入単価", "現在価格", "損益額", "損益率", "損切りまで", "位置（損切り → 目標）", "損切り", "目標"];
+  const rows = items.map((x) => {
+    const pl = x.plan, near = isNear(x);
+    const sym = el("button", { type: "button", class: "symbtn", "aria-label": x.symbol + " " + nameOf(x) + " 理由と計画を開く", text: x.symbol });
+    sym.addEventListener("click", () => openSheet(x));
+    const mg = pl ? el("div", { class: "mg" }, el("div", { class: "sf", style: "width:" + pctPos(x.price, pl.stop_price, pl.profit_target) + "%" }), el("div", { class: "tk en", style: "left:" + pctPos(x.avg_cost, pl.stop_price, pl.profit_target) + "%" }), el("div", { class: "kn" + (near ? " near" : ""), style: "left:" + pctPos(x.price, pl.stop_price, pl.profit_target) + "%" })) : "—";
+    const td = (c, v) => el("td", { class: c || "", text: v });
+    return el("tr", { class: near ? "near" : "" }, el("td", { class: "l" }, sym), td("l ct", x.category || "未分類"), td("", qtyText(x.qty)), td("num", money(x.avg_cost)), td("num", money(x.price)),
+      td("num " + cls(x.pnl), signed(x.pnl, money)), td("num " + cls(x.pnl), signed(x.pnl_pct, pct)),
+      el("td", { class: "num " + (near ? "neg" : "") }, pl ? pct(dist(pl.stop_price, x.price), 1) : "—", near ? el("span", { class: "tag", text: "近い" }) : null),
+      el("td", {}, mg), td("num", pl ? money(pl.stop_price) : "—"), td("num", pl ? money(pl.profit_target) : "—"));
+  });
+  const t = el("table", { class: "ht" }, el("thead", {}, el("tr", {}, head.map((h, i) => el("th", { class: i < 2 ? "l" : "", text: h })))), el("tbody", {}, rows));
+  return el("div", { class: "scroll" }, t);
+}
+
+// heat map (image: 保有銘柄マップ): one small tile per holding, grouped by category; green = profit, red = loss, bright frame = close to stop
+function heatTile(x) {
+  const t = x.pnl > 0 ? "up" : x.pnl < 0 ? "dn" : "fl", near = isNear(x);
+  const b = el("button", { type: "button", class: "hw " + t + (near ? " near" : ""),
+    "aria-label": x.symbol + " " + nameOf(x) + "、" + (x.pnl > 0 ? "利益" : x.pnl < 0 ? "損失" : "損益なし") + " " + signed(x.pnl_pct, pct) + (near ? "、損切りに近い" : "") + "。理由と計画を開く" },
+    el("span", { class: "hs", text: x.symbol }), el("span", { class: "hp num", text: signed(x.pnl_pct, (v) => (v * 100).toFixed(1) + "%") }));
   b.addEventListener("click", () => openSheet(x));
   return b;
+}
+function heatMap(items) {
+  const up = items.filter((x) => x.pnl > 0).length, dn = items.filter((x) => x.pnl < 0).length, nr = items.filter(isNear).length;
+  return el("div", { class: "heat" },
+    el("div", { class: "hsum" }, el("span", { class: "pos", text: "▲ 利益 " + up }), el("span", { class: "neg", text: "▼ 損失 " + dn }), el("span", { class: "nr", text: "要注意（損切り近い） " + nr })),
+    groupBy(items).map(([k, xs]) => el("div", { class: "hg" }, groupHead(k, xs.length), el("div", { class: "hgrid" }, xs.map(heatTile)))));
 }
 
 function openSheet(x) {
@@ -477,38 +530,43 @@ function renderHoldings(h) {
   if (!h.session_date) return holdMsg("holdings", "まだセッションがありません。");
   if (!h.recorded) return holdMsg("holdings", h.session_date + " のセッションは、銘柄ごとの記録が残る前のものです。次のセッションから表示されます。");
   const byS = new Map(h.holdings.map((x) => [x.symbol, x]));
-  const picks = h.attention.map((k) => byS.get(k)).filter(Boolean);
   if (!h.holdings.length) return holdMsg("holdings", "いまは何も持っていません（現金 " + money(h.cash) + "）。");
+  const SHOW = 12, many = h.holdings.length > SHOW;
+  const picks = many ? h.attention.map((k) => byS.get(k)).filter(Boolean) : h.holdings;
   const pnl = h.holdings.reduce((t, x) => t + x.pnl, 0), cost = h.holdings.reduce((t, x) => t + x.qty * x.avg_cost, 0);
   const more = el("button", { class: "more-link", type: "button", text: "全 " + h.holdings.length + " 銘柄を見る →" });
   more.addEventListener("click", () => { location.hash = "all"; });
   setChildren("holdings",
-    el("div", { class: "note", style: "margin-bottom:8px" }, "全 " + h.holdings.length + " 銘柄の合計 ", el("b", { class: "num " + cls(pnl), text: signed(pnl, money) + "（" + signed(cost > 0 ? pnl / cost : 0, pct) + "）" }),
-      "　現金 " + money(h.cash) + "　損切りに近い順など、最大 " + picks.length + " 件"),
-    el("div", { class: "rows" }, rowsHead(), picks.map(holdingRow)), rowsKey(), more,
+    el("div", { class: "note", style: "margin-bottom:4px" }, "全 " + h.holdings.length + " 銘柄の合計 ", el("b", { class: "num " + cls(pnl), text: signed(pnl, money) + "（" + signed(cost > 0 ? pnl / cost : 0, pct) + "）" }),
+      "　現金 " + money(h.cash) + (many ? "　損切りに近い順など、" + picks.length + " 件を表示" : "")),
+    el("div", { class: "cards" }, groupedCards(picks)), rowsKey(), more,
     el("div", { class: "note", style: "margin-top:6px", text: h.session_date + " のセッション時点の値です（リアルタイムではありません）。" }));
   renderAll();
 }
 
+const wide = window.matchMedia("(min-width: 900px)");
 function renderAll() {
   const h = holdData, host = document.getElementById("allBody");
   if (!h || !h.recorded) { host.replaceChildren(); return; }
   const sort = document.getElementById("sortSel").value;
-  const cats = [...new Set(h.holdings.map((x) => x.category || "未分類"))].sort();
-  const chip = (label, val) => { const c = el("button", { class: "fchip", type: "button", "aria-pressed": String(catFilter === val), text: label });
+  const catOf = (x) => x.category || "未分類";
+  const cats = [...new Set(h.holdings.map(catOf))].sort();
+  const chip = (label, val, n) => { const c = el("button", { class: "fchip", type: "button", "aria-pressed": String(catFilter === val), text: label + "（" + n + "）" });
     c.addEventListener("click", () => { catFilter = val; renderAll(); }); return c; };
-  setChildren("catChips", chip("すべて", null), cats.map((c) => chip(c, c)));
-  let items = h.holdings.filter((x) => catFilter === null || (x.category || "未分類") === catFilter);
+  setChildren("catChips", chip("すべて", null, h.holdings.length), cats.map((c) => chip(c, c, h.holdings.filter((x) => catOf(x) === c).length)));
+  let items = h.holdings.filter((x) => catFilter === null || catOf(x) === catFilter);
   const cmp = { attention: (a, b) => b.attention_score - a.attention_score || Math.abs(b.pnl_pct) - Math.abs(a.pnl_pct),
     pnl_pct: (a, b) => b.pnl_pct - a.pnl_pct, pnl_pct_asc: (a, b) => a.pnl_pct - b.pnl_pct,
     value: (a, b) => b.value - a.value, symbol: (a, b) => a.symbol.localeCompare(b.symbol) }[sort];
   items = [...items].sort(cmp);
   const pnl = items.reduce((t, x) => t + x.pnl, 0);
-  setChildren("allHead", items.length + " 銘柄 · 合計 " + signed(pnl, money) + " · " + h.session_date + " のセッション時点。緑＝利益、赤＝損失。大きさは全て同じです。");
+  setChildren("allHead", items.length + " 銘柄 · 合計 " + signed(pnl, money) + " · " + h.session_date + " のセッション時点。緑＝利益、赤＝損失。");
   document.getElementById("mBoard").setAttribute("aria-pressed", String(allMode === "board"));
   document.getElementById("mList").setAttribute("aria-pressed", String(allMode === "list"));
-  host.replaceChildren(allMode === "board" ? el("div", { class: "board" }, items.map(holdingWindow)) : el("div", { class: "rows" }, rowsHead(), items.map(holdingRow), rowsKey()));
+  host.replaceChildren(allMode === "board" ? heatMap(items)
+    : wide.matches ? holdingTable(items) : el("div", { class: "cards" }, groupedCards(items), rowsKey()));
 }
+wide.addEventListener("change", () => renderAll());
 
 function route() {
   const view = location.hash === "#all" ? "all" : location.hash === "#full" ? "full" : "home";
@@ -625,27 +683,29 @@ function renderSummary(d) {
   if (!s) {
     setChildren("summary", el("div", { class: "card" }, el("h2", { text: "今日のまとめ" }),
       el("div", { class: "muted", text: d && d.error ? d.error : "まだ記録がありません。最初のセッションが終わると、ここに出ます。" })));
+    setChildren("notes");
     return;
   }
   const tone = (x) => x > 0 ? "pos" : x < 0 ? "neg" : "";
-  const tile = (label, value, sub, c) => el("div", { class: "card" }, el("div", { class: "label", text: label }),
-    el("div", { class: "value " + c, text: value }), el("div", { class: "sub", text: sub }));
-  const qty = (x) => String(Number(Number(x).toFixed(4)));
-  const list = (items) => el("ul", { class: "plain" }, items.map((x) => el("li", { text: ja(x) })));
-  const held = s.holdings.map((h) => h.symbol + "　" + qty(h.qty) + "株　" + signed(h.pnl_pct, (v) => pct(v)) +
-    (h.stop_gap_pct != null ? "　損切りまで " + pct(h.stop_gap_pct, 1) : ""));
-  const did = s.fills.map((f) => f.symbol + " " + (f.side === "BUY" ? "買い" : "売り") + " " + qty(f.qty) + "株");
+  const list = (items) => el("ul", { class: "bul" }, items.map((x) => el("li", { text: ja(x) })));
+  const big = (label, value, sub, c, sc) => el("div", { class: "bigstat" }, el("div", { class: "k", text: label }),
+    el("div", { class: "bn num " + (c || ""), text: value }), el("div", { class: "bs num " + (sc || ""), text: sub }));
+  const cell = (label, value, c) => el("div", { class: "cell" }, el("div", { class: "k", text: label }), el("div", { class: "cv num " + (c || ""), text: value }));
   setChildren("summary",
     el("h2", { text: s.session_date + " のまとめ" }),
-    el("div", { class: "grid" },
-      tile("今日", signed(s.day_pct, (v) => pct(v)), signed(s.day_pnl, money), tone(s.day_pnl)),
-      tile("開始からの合計", signed(s.total_pct, (v) => pct(v)), signed(s.total_pnl, money), tone(s.total_pnl)),
-      tile("総資産", money(s.equity), "現金 " + money(s.cash) + " · 最大の落ち込み " + pct(s.drawdown), "")),
-    el("div", { class: "card" }, el("h2", { text: "保有している株" }),
-      held.length ? list(held) : el("div", { class: "muted", text: "保有はありません" }),
-      did.length ? el("div", { class: "note", text: "今日の約定: " + did.join("、") }) : null),
-    el("div", { class: "card" }, el("h2", { text: "今日わかったこと" }), s.learnings.length ? list(s.learnings) : el("div", { class: "muted", text: "特にありません" })),
-    el("div", { class: "card" }, el("h2", { text: "これから" }), list(s.outlook)));
+    el("div", { class: "bigs" },
+      big("総資産", money(s.equity), "はじめは " + money(s.start_equity) + "、" + signed(s.total_pnl, money) + "（" + signed(s.total_pct, (v) => pct(v)) + "）", "", tone(s.total_pnl)),
+      big("本日の損益", signed(s.day_pct, (v) => pct(v)), signed(s.day_pnl, money), tone(s.day_pnl), tone(s.day_pnl))),
+    el("div", { class: "strip" },
+      cell("開始から", signed(s.total_pct, (v) => pct(v)), tone(s.total_pnl)), cell("現金", money(s.cash)),
+      cell("最大の落ち込み", pct(s.drawdown), s.drawdown > 0.05 ? "warn" : ""), cell("検証", s.sessions + " / " + s.min_sessions + " 日"),
+      cell("約定", s.fills_total + " / " + s.min_fills + " 件")));
+  const did = s.fills.map((f) => f.symbol + " " + (f.side === "BUY" ? "買い" : "売り") + " " + String(Number(Number(f.qty).toFixed(4))) + "株");
+  setChildren("notes",
+    el("div", { class: "pair" },
+      el("div", { class: "card" }, el("h2", { text: "今日わかったこと" }), s.learnings.length ? list(s.learnings) : el("div", { class: "muted", text: "特にありません" }),
+        did.length ? el("div", { class: "note", text: "今日の約定: " + did.join("、") }) : null),
+      el("div", { class: "card" }, el("h2", { text: "これから" }), list(s.outlook))));
 }
 function renderAlerts(d) {
   const shown = (d.alerts || []).filter((a) => a.severity !== "INFO");   // the daily summary has its own card
