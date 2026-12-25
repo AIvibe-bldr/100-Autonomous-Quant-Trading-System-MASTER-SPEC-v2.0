@@ -29,7 +29,11 @@ from services.risk.master_controller import MasterRiskController
 # a Tuesday with US market open (14:30 ET-open in UTC is 13:30 EDT... use 15:00 UTC = 11:00 ET)
 SESSION_TIME = datetime(2026, 8, 11, 15, 0, tzinfo=timezone.utc)
 
-from services.composition import DEFAULT_SYMBOLS as SYMBOLS  # noqa: E402  (tests import these names)
+# A fixed list, not services.composition.DEFAULT_SYMBOLS: the scenarios below depend on which mock price walks are in
+# the market (who is stopped out, how many trades a day), so widening the real candidate list must not move them.
+# The real list is checked in tests/unit/test_universe_affordable.py.
+SYMBOLS = ["AAPL", "MSFT", "NVDA", "AMD", "AVGO", "TSLA", "AMZN", "GOOG", "META", "NFLX",
+           "PLTR", "CRWD", "PANW", "SNOW", "DDOG", "MRNA", "PFE", "XOM", "CVX", "JPM"]
 from services.composition import DEFAULT_THEMES as THEMES  # noqa: E402,F401
 from services.composition import build_paper_pipeline  # noqa: E402
 

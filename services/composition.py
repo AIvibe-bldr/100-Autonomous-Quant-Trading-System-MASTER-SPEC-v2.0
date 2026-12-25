@@ -31,7 +31,12 @@ from services.quant.scanner import QuantScanner
 from services.risk.master_controller import MasterRiskController
 
 DEFAULT_SYMBOLS = ["AAPL", "MSFT", "NVDA", "AMD", "AVGO", "TSLA", "AMZN", "GOOG", "META", "NFLX",
-           "PLTR", "CRWD", "PANW", "SNOW", "DDOG", "MRNA", "PFE", "XOM", "CVX", "JPM"]
+           "PLTR", "CRWD", "PANW", "SNOW", "DDOG", "MRNA", "PFE", "XOM", "CVX", "JPM",
+           # lower-priced large caps: with a real broker only whole shares can be bought, and on a small account
+           # one share of most names above already exceeds the 1% risk budget (docs/operations.md)
+           "F", "GM", "CCL", "AAL", "UBER", "BAC", "WFC", "USB", "KEY", "HBAN", "SOFI", "NU",
+           "T", "VZ", "CMCSA", "SNAP", "PINS", "KO", "KHC", "INTC", "CSCO", "HPE", "BMY",
+           "KMI", "SLB", "HAL", "OXY", "DVN", "CSX", "FCX"]
 
 DEFAULT_THEMES = {
     "NVDA": ["AI", "Semiconductor"], "AMD": ["AI", "Semiconductor"],
@@ -40,6 +45,13 @@ DEFAULT_THEMES = {
     "NFLX": ["Consumer"], "PLTR": ["AI"], "CRWD": ["SaaS"], "PANW": ["SaaS"],
     "SNOW": ["SaaS"], "DDOG": ["SaaS"], "MRNA": ["Biotech"], "PFE": ["Healthcare"],
     "XOM": ["Energy"], "CVX": ["Energy"], "JPM": ["Finance"],
+    "F": ["Auto"], "GM": ["Auto"], "CCL": ["Travel"], "AAL": ["Travel"], "UBER": ["Consumer"],
+    "BAC": ["Finance"], "WFC": ["Finance"], "USB": ["Finance"], "KEY": ["Finance"], "HBAN": ["Finance"],
+    "SOFI": ["Finance"], "NU": ["Finance"], "T": ["Telecom"], "VZ": ["Telecom"], "CMCSA": ["Telecom"],
+    "SNAP": ["SocialMedia"], "PINS": ["SocialMedia"], "KO": ["ConsumerStaples"], "KHC": ["ConsumerStaples"],
+    "INTC": ["Semiconductor"], "CSCO": ["Networking"], "HPE": ["Networking"], "BMY": ["Healthcare"],
+    "KMI": ["Energy"], "SLB": ["Energy"], "HAL": ["Energy"], "OXY": ["Energy"], "DVN": ["Energy"],
+    "CSX": ["Rail"], "FCX": ["Mining"],
 }
 
 
