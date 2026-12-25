@@ -40,6 +40,21 @@ def _holding(h: dict[str, Any]) -> dict[str, Any]:
             "thesis": plan.get("thesis")}
 
 
+_REASON_KINDS = (          # (text the pipeline writes, what a person reads); anything else is shown as written
+    ("quote spread", "買値と売値の差が広すぎる（無料データの気配）"),
+    ("not even one whole share", "1 株の値段が、使ってよい金額を超えている"),
+    ("no valid quote", "有効な気配値がない"),
+)
+
+
+def _reason_kind(reason: str) -> str:
+    """The same reason for different symbols, without the symbol and its numbers, so that it can be counted."""
+    for marker, text in _REASON_KINDS:
+        if marker in reason:
+            return text
+    return reason.split(":")[-1].strip()
+
+
 def _learnings(rec: SessionRecord, detail: dict[str, Any], sessions: int, fills_total: int) -> list[str]:
     out = []
     if rec.stops_triggered:
@@ -47,7 +62,7 @@ def _learnings(rec: SessionRecord, detail: dict[str, Any], sessions: int, fills_
     if rec.decision_candidates:
         out.append(f"AI の提案 {rec.decision_candidates} 件のうち、疑う役が {rec.skeptic_vetoes} 件を止め、"
                    f"最終のリスク審査を通ったのは {rec.risk_passed} 件、約定は {rec.orders_filled} 件でした。")
-    reasons = Counter(r.split(":")[-1].strip() if ":" in r else r for r in detail.get("no_trade_reasons", []))
+    reasons = Counter(_reason_kind(r) for r in detail.get("no_trade_reasons", []))
     for reason, n in reasons.most_common(_TOP_REASONS):
         out.append(f"見送りの理由: {reason}（{n} 件）")
     if detail.get("data_warnings"):

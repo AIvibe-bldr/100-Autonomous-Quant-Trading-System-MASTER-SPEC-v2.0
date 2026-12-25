@@ -90,3 +90,17 @@ def test_the_largest_drop_is_the_worst_of_all_sessions_not_the_last_day():
     s = build_daily_summary(recs)
     assert s["max_drawdown"] == 0.0111
     assert "最大の落ち込み 1.11%" in render_text(s)
+
+
+def test_common_skip_reasons_are_grouped_and_said_in_japanese():
+    """The IEX note contains a colon, so the summary showed only its tail: "the exchange's own book, not ..."."""
+    iex = (" (IEX-only quote: the exchange's own book, not the market-wide spread — it can look wider than the "
+           "real one)")
+    detail = {"no_trade_reasons": [
+        f"PANW: quote spread 4.03% exceeds cap 1.00% — no Decision call{iex}",
+        f"PLTR: quote spread 6.23% exceeds cap 1.00% — no Decision call{iex}",
+        "META: sizing rejected — META: not even one whole share fits the caps/cash (whole shares only)"]}
+    lines = build_daily_summary([_rec("2026-12-24", 670.0, 0.0, detail)])["learnings"]
+    assert "見送りの理由: 買値と売値の差が広すぎる（無料データの気配）（2 件）" in lines
+    assert "見送りの理由: 1 株の値段が、使ってよい金額を超えている（1 件）" in lines
+    assert not any("exchange's own book" in x for x in lines)
