@@ -170,3 +170,18 @@ def test_runner_script_refuses_a_state_dir_that_already_holds_sessions(tmp_path,
     st.record(_rec("2026-08-11", 1000.0, 0.0))
     assert _script("run_paper_runner.py").main(["--state-dir", str(tmp_path)]) == 2
     assert "refusing to start" in capsys.readouterr().err
+
+
+def test_every_skip_reason_is_kept_so_the_counts_are_not_those_of_the_first_ten(tmp_path):
+    """Only the first 10 were stored: on 2026-12-24 the screen showed 8 spread skips and 2 price skips of what
+    was at least 13 candidates, and the summary counted the truncated list."""
+    import json
+
+    from services.pipeline import PipelineResult
+    clock = FrozenClock(current=utc(2026, 8, 11, 15))
+    pipeline = build_pipeline(clock, UniverseManager(), initial_cash=670.0)
+    store = DurableSessionStore(str(tmp_path / "s.db"), Environment.PAPER)
+    reasons = [f"S{i}: no valid quote — skipped" for i in range(37)]
+    result = PipelineResult(no_trade_reasons=list(reasons))
+    rec = SessionRecorder(pipeline, store, "t")(clock.now(), result)
+    assert json.loads(rec.detail_json)["no_trade_reasons"] == reasons

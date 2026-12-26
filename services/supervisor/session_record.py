@@ -18,6 +18,7 @@ from packages.common.symbol_profiles import SymbolProfile, profile_of
 from services.pipeline import PipelineResult, TradingPipeline
 
 _MAX_DETAIL_ITEMS = 10
+_MAX_REASONS = 200       # every candidate can have one; the daily summary counts them, so they are not cut at 10
 log = logging.getLogger("quant.session_record")
 CompanyLookup = Callable[[str], Optional[SymbolProfile]]
 
@@ -80,7 +81,7 @@ class SessionRecorder:
         previous = self._store.latest_equity()
         baseline = p.ledger.initial_cash if previous is None else previous
         detail = {
-            "no_trade_reasons": result.no_trade_reasons[:_MAX_DETAIL_ITEMS],
+            "no_trade_reasons": result.no_trade_reasons[:_MAX_REASONS],
             "data_warnings": result.data_warnings[:_MAX_DETAIL_ITEMS],
             "fills": [{"symbol": f.symbol, "side": f.side.value, "qty": f.qty, "price": f.price}
                       for f in result.fills[:_MAX_DETAIL_ITEMS]],

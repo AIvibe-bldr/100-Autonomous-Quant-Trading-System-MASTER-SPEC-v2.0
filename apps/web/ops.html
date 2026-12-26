@@ -638,7 +638,7 @@ function renderDid(o, sessions) {
     el("div", { class: "chips" },
       fills.map((f) => el("span", { class: "chip", text: (f.side === "BUY" ? "買い " : "売り ") + f.symbol })),
       last && last.stops_triggered ? el("span", { class: "chip", text: "損切り " + last.stops_triggered + " 件" }) : null,
-      el("span", { class: "chip grey", text: "見送り " + reasons.length + (reasons.length >= 10 ? " 件以上" : " 件") })),
+      el("span", { class: "chip grey", text: "見送り " + reasons.length + (reasons.length === 10 || reasons.length >= 200 ? " 件以上" : " 件") })),
     reasons.length ? el("details", {}, el("summary", { text: "見送った理由を見る" }), el("ul", { class: "plain" }, reasons.map((x) => el("li", { text: ja(x) })))) : null,
     (o.data_warnings || []).length ? el("ul", { class: "plain" }, o.data_warnings.map((x) => el("li", { class: "warn", text: ja(x) }))) : null);
 }
@@ -654,8 +654,8 @@ function renderObservers(o) {
   const O = o.observers || {}, parts = [];
   setChildren("latest", errorBox(o), o.session_date ? [
     el("div", { class: "muted", text: "セッション " + o.session_date }),
-    el("h3", { text: "見送り・除外の理由（上位10）" }),
-    el("ul", { class: "plain" }, (o.no_trade_reasons || []).slice(0, 10).map((x) => el("li", { text: ja(x) }))),
+    el("h3", { text: "見送り・除外の理由" }),
+    el("ul", { class: "plain" }, (o.no_trade_reasons || []).map((x) => el("li", { text: ja(x) }))),
     (o.data_warnings || []).length ? [el("h3", { text: "データ警告" }), el("ul", { class: "plain" }, o.data_warnings.map((x) => el("li", { class: "warn", text: ja(x) })))] : null,
     el("h3", { text: "約定" }),
     (o.fills || []).length ? table(["銘柄", "売買", "数量", "価格"], o.fills.map((f) => [f.symbol, jaWord(f.side), qtyText(f.qty), money(f.price)])) : el("div", { class: "muted", text: "なし" }),
