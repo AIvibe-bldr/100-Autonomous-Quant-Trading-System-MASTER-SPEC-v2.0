@@ -273,11 +273,16 @@ class ExecutionEngine:
     @staticmethod
     def _waits_for_fill(order_type: OrderType) -> bool:
         """Only entries are waited for. A protective stop rests for the life of the position (INV-15)."""
-        return order_type is not OrderType.STOP
+        return order_type is not OrderType.STOP          # also a planned market exit
 
     def _await_entry_fill(self, client_order_id: str, symbol: str) -> OrderState:
         """Wait (bounded) for an acknowledged entry to fill; cancel it if it has not. An entry left resting could
-        fill later with no protective stop and no ledger entry, so it must not be left that way."""
+        fill later with no protective stop and no ledger entry, so it must not be left that way.
+
+        A planned exit is waited for the same way; a part-filled one is not an emergency here, because the caller
+        books what sold and puts the stop back on the rest."""
+        is_exit = self._snapshots[client_order_id].side is Action.SELL
+        kind = "exit" if is_exit else "entry"
         waited, state = 0.0, OrderState.ACKNOWLEDGED
         while state is OrderState.ACKNOWLEDGED and waited < self.fill_wait_seconds:
             self.sleep(self.fill_poll_seconds)
@@ -286,24 +291,24 @@ class ExecutionEngine:
         if state is not OrderState.ACKNOWLEDGED:
             return state
         notify(self.risk_controller.alert_sink, AlertSeverity.WARNING,
-               f"entry {client_order_id} ({symbol}) had not filled after {waited:.0f}s: cancelling it")
+               f"{kind} {client_order_id} ({symbol}) had not filled after {waited:.0f}s: cancelling it")
         try:
             self.broker.cancel_order(client_order_id)
             self.state_machine.transition(client_order_id, OrderState.CANCEL_REQUESTED,
                                           reason=f"unfilled after {waited:.0f}s")
             state = self.poll_order(client_order_id)             # it may have filled while we cancelled
-            partial = state is OrderState.CANCELLED and bool(self.broker.get_order_fills(client_order_id))
+            partial = not is_exit and state is OrderState.CANCELLED and bool(self.broker.get_order_fills(client_order_id))
         except BrokerDisconnectedError:
             self.risk_controller.set_state(RiskState.FULL_BROKER_DISCONNECT,
-                                           reason="broker unreachable while cancelling an unfilled entry")
+                                           reason="broker unreachable while cancelling an unfilled order")
             return self.state_machine.get(client_order_id).state
         if partial or state not in (OrderState.CANCELLED, OrderState.FILLED, OrderState.PARTIALLY_FILLED):
             why = ("part-filled, then cancelled: shares exist at the broker with no ledger entry and no protective stop"
                    if partial else f"its state after the cancel is {state.value}")
             notify(self.risk_controller.alert_sink, AlertSeverity.CRITICAL,
-                   f"entry {client_order_id} ({symbol}) needs a human: {why}")
+                   f"{kind} {client_order_id} ({symbol}) needs a human: {why}")
             self.risk_controller.set_state(RiskState.HALT_NEW_ENTRIES,
-                                           reason=f"unresolved entry {client_order_id}")
+                                           reason=f"unresolved {kind} {client_order_id}")
         return state
 
     def _sync_store(self, client_order_id: str, state: OrderState) -> None:
@@ -386,6 +391,37 @@ class ExecutionEngine:
                                            reason="broker unreachable while syncing orders")
             return []
         return new_fills
+
+    def resting_stops(self, symbol: str) -> list[str]:
+        """The protective stops still live for `symbol` (a position bought in several lots has several)."""
+        live = (OrderState.ACKNOWLEDGED, OrderState.PARTIALLY_FILLED)
+        return [cid for cid, rec in list(self.state_machine._orders.items())   # noqa: SLF001
+                if rec.state in live and (snap := self._snapshots.get(cid)) is not None
+                and snap.symbol == symbol and snap.order_type is OrderType.STOP]
+
+    def cancel_resting(self, client_order_id: str) -> tuple[OrderState, list[BrokerFill]]:
+        """Cancel a resting order before its shares are sold another way. Returns where it ended and any fills it
+        had meanwhile (it may trigger while being cancelled) for the caller to book. A refused cancel leaves the
+        order as it was; anything other than CANCELLED means the shares must NOT be sold."""
+        state, fills = self._poll(client_order_id)
+        if state not in (OrderState.ACKNOWLEDGED, OrderState.PARTIALLY_FILLED):
+            return state, fills
+        if not self.broker.cancel_order(client_order_id).accepted:
+            state, more = self._poll(client_order_id)
+            return state, fills + more
+        self.state_machine.transition(client_order_id, OrderState.CANCEL_REQUESTED, reason="exit by plan")
+        waited = 0.0
+        state, more = self._poll(client_order_id)
+        fills += more
+        while state is OrderState.CANCEL_REQUESTED and waited < self.fill_wait_seconds:
+            self.sleep(self.fill_poll_seconds)
+            waited += self.fill_poll_seconds
+            state, more = self._poll(client_order_id)
+            fills += more
+        self._sync_store(client_order_id, state)
+        if state is OrderState.CANCELLED:
+            fills += self._route_fills(client_order_id)   # a part-fill before the cancel still happened
+        return state, fills
 
     def resolve_unknown(self, client_order_id: str) -> OrderState:
         """Reconciliation path for UNKNOWN orders (§45): ask the broker, then

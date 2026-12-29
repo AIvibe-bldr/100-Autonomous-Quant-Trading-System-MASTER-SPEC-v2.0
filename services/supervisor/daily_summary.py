@@ -59,6 +59,9 @@ def _learnings(rec: SessionRecord, detail: dict[str, Any], sessions: int, fills_
     out = []
     if rec.stops_triggered:
         out.append(f"損切りが {rec.stops_triggered} 件、作動しました。")
+    for x in detail.get("planned_exits", []):
+        why = "利益の目標に届いたため" if x["why"] == "target" else "予定の保有期間が終わったため"
+        out.append(f"{x['symbol']} を{why}、売りました。")
     if rec.decision_candidates:
         out.append(f"AI の提案 {rec.decision_candidates} 件のうち、疑う役が {rec.skeptic_vetoes} 件を止め、"
                    f"最終のリスク審査を通ったのは {rec.risk_passed} 件、約定は {rec.orders_filled} 件でした。")

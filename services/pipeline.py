@@ -16,6 +16,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Callable, Optional
 
+from packages.common.alerts import AlertSeverity, notify
+from packages.common.calendar import ET, SessionStatus
 from packages.common.clock import Clock
 from packages.common.durable_store import DurableAuditStore
 from packages.common.environment import Environment, require_same_environment
@@ -94,6 +96,7 @@ from services.pdca.decision_quality import (
     DecisionSnapshot,
 )
 from services.loss_control.engine import LossControlEngine, NoStopPlanError
+from services.loss_control.exit_rules import exit_reason
 from services.market_data.service import MarketDataService, MarketDataUnavailable
 from services.market_data.universe import UniverseManager
 from services.market_data.event_calendar import EventCalendar, RiskEvent
@@ -135,6 +138,7 @@ class PipelineResult:
     stop_planned: int = 0
     protective_stops_placed: int = 0
     stops_triggered: int = 0
+    planned_exits: list[dict[str, str]] = field(default_factory=list)   # sold by plan: symbol, why (target/time)
     # §76-79: how each human intent offered this session ended (intent id -> outcome)
     human_intents: dict[str, str] = field(default_factory=dict)
     # §30: symbol -> size multiplier applied for model disagreement (1.0 = unanimous)
@@ -500,37 +504,168 @@ class TradingPipeline:
                 self._record_fill(f.symbol, f.qty, f.price, f.fees, f.ts,
                                   note=f.client_order_id)
                 continue
-            # Realized P&L must come from the ledger's weighted average cost,
-            # NOT from the shadow entry price in open_stops. open_stops is
-            # keyed by symbol, so buying more of a held name overwrote the
-            # first stop's entry price, and the whole exit was then priced off
-            # the later entry — feeding the anti-martingale guard (§37/INV-10)
-            # a loss figure that diverged from the ledger by 13% over 200
-            # sessions. The ledger already holds the correct basis.
-            lot_before = self.ledger.positions.get(f.symbol)
-            avg_cost = lot_before.avg_cost if lot_before else f.price
-            self._record_fill(f.symbol, -f.qty, f.price, f.fees, f.ts,
-                              note=f.client_order_id)
-            entry = self.open_stops.get(f.symbol)
-            realized = 0.0
-            if entry is not None:
-                _, stop, _entry_px, risk_amount = entry
-                realized = (f.price - avg_cost) * f.qty - f.fees
-                # §37/INV-10: feed the anti-martingale guard with the outcome
-                self.sizing.record_trade_result(realized_pnl=realized,
-                                                risk_amount=risk_amount)
-                # §50: grade the stop afterwards
-                self.post_trade.track(f.symbol, f.price, f.ts, kind="STOP")
-                if self.ledger.position_qty(f.symbol) <= 1e-9:
-                    self.open_stops.pop(f.symbol, None)
-            # A1-4: the SELL is a decision and is graded too
-            self._record_decision(f"exit-{f.symbol}-{f.ts.date()}", f.symbol,
-                                  DecisionKind.SELL, now, f.price,
-                                  had_stop_plan=True, skeptic_consulted=False)
+            self._book_exit_fill(f, now, kind="STOP")
             triggered += 1
         if fills:
             self._checkpoint("exits")
         return triggered, len(fills)
+
+    def _book_exit_fill(self, f: BrokerFill, now: datetime, kind: str) -> None:
+        """Book one SELL fill and feed the learning loops.  `kind` is STOP, TARGET or TIME."""
+        # Realized P&L must come from the ledger's weighted average cost,
+        # NOT from the shadow entry price in open_stops. open_stops is
+        # keyed by symbol, so buying more of a held name overwrote the
+        # first stop's entry price, and the whole exit was then priced off
+        # the later entry — feeding the anti-martingale guard (§37/INV-10)
+        # a loss figure that diverged from the ledger by 13% over 200
+        # sessions. The ledger already holds the correct basis.
+        lot_before = self.ledger.positions.get(f.symbol)
+        avg_cost = lot_before.avg_cost if lot_before else f.price
+        self._record_fill(f.symbol, -f.qty, f.price, f.fees, f.ts,
+                          note=f.client_order_id)
+        entry = self.open_stops.get(f.symbol)
+        if entry is not None:
+            _, stop, _entry_px, risk_amount = entry
+            realized = (f.price - avg_cost) * f.qty - f.fees
+            # §37/INV-10: feed the anti-martingale guard with the outcome
+            self.sizing.record_trade_result(realized_pnl=realized,
+                                            risk_amount=risk_amount)
+            # §50: grade the exit afterwards
+            self.post_trade.track(f.symbol, f.price, f.ts, kind=kind)
+            if self.ledger.position_qty(f.symbol) <= 1e-9:
+                self.open_stops.pop(f.symbol, None)
+        # A1-4: the SELL is a decision and is graded too
+        self._record_decision(f"exit-{f.symbol}-{f.ts.date()}", f.symbol,
+                              DecisionKind.SELL, now, f.price,
+                              had_stop_plan=True, skeptic_consulted=False)
+
+    # -- planned exits: profit target / end of the holding period (§33) ------
+    def _sessions_held(self, symbol: str, now: datetime) -> int:
+        """Trading days since the position was opened, read from the ledger (no extra state to lose)."""
+        qty, opened = 0.0, None
+        for e in self.ledger.entries:
+            if e.symbol == symbol and e.qty:
+                if qty <= 1e-9 and e.qty > 0:
+                    opened = e.at.astimezone(ET).date()
+                qty += e.qty
+        if opened is None:
+            return 0
+        today, day, held = now.astimezone(ET).date(), opened, 0
+        while day < today:
+            day += timedelta(days=1)
+            held += self.risk_controller.calendar.is_trading_day(day)
+        return held
+
+    def _exit_by_plan(self, now: datetime, result: "PipelineResult") -> set[str]:
+        """Sell what has reached its target or outlived its holding period. Returns the symbols acted on."""
+        due: list[tuple[str, StopPlan, str]] = []
+        if self.risk_controller.calendar.status(now) is not SessionStatus.OPEN:
+            return set()
+        for symbol in sorted(self.ledger.positions):
+            entry = self.open_stops.get(symbol)
+            if entry is None:
+                continue
+            try:
+                bid = self.market_data.quote(symbol, now).bid
+            except MarketDataUnavailable:
+                bid = None
+            why = exit_reason(entry[1], bid, self._sessions_held(symbol, now))
+            if why is not None:
+                due.append((symbol, entry[1], why))
+        # never sell on books that disagree with the broker (§48)
+        if due and not self.reconciliation.reconcile().consistent:
+            result.no_trade_reasons.append("planned exits skipped — ledger and broker disagree")
+            return set()
+        acted: set[str] = set()
+        for symbol, plan, why in due:
+            acted.add(symbol)
+            try:
+                self._sell_position(symbol, plan, why, now, result)
+            except BrokerDisconnectedError:
+                self.risk_controller.set_state(RiskState.FULL_BROKER_DISCONNECT,
+                                               reason="broker unreachable during a planned exit")
+                self._exit_needs_human(symbol, "the broker became unreachable; check that the stop is still there")
+                break
+            self._checkpoint("exits")
+        return acted
+
+    def _sell_position(self, symbol: str, plan: StopPlan, why: str, now: datetime,
+                       result: "PipelineResult") -> None:
+        """Risk review first, then cancel the stop(s), then sell; whatever is not sold gets its stop back."""
+        qty = self.ledger.position_qty(symbol)
+        self._order_seq += 1
+        intent = OrderIntent(
+            client_order_id=make_client_order_id(self.environment, f"exit{symbol}", self._order_seq),
+            proposal_id=f"exit-{why}-{symbol}", symbol=symbol, side=Action.SELL, qty=qty,
+            order_type=OrderType.MARKET, time_in_force=TimeInForce.DAY,
+            environment=self.environment, is_protective_exit=True, created_at=now)
+        verdict = self.risk_controller.review(intent, self._exit_risk_view(symbol, qty, now))
+        if isinstance(verdict, RiskRejection):
+            result.no_trade_reasons.append(f"{symbol}: planned exit refused — {'; '.join(verdict.reasons)}")
+            return
+
+        for cid in self.execution.resting_stops(symbol):
+            state, fills = self.execution.cancel_resting(cid)
+            for f in fills:                                   # it triggered while being cancelled
+                self._book_exit_fill(f, now, kind="STOP")
+                result.fills.append(f)
+                result.stops_triggered += 1
+            if state is not OrderState.CANCELLED:
+                if state is OrderState.CANCEL_REQUESTED:
+                    self._exit_needs_human(symbol, "the stop's cancellation was not confirmed")
+                else:
+                    result.no_trade_reasons.append(f"{symbol}: planned exit skipped — stop is {state.value}")
+                    self._restore_stop(symbol, plan, now)
+                return
+        if self.ledger.position_qty(symbol) < qty - 1e-9:     # partly stopped out meanwhile
+            self._restore_stop(symbol, plan, now)
+            return
+
+        approved = RiskApprovedOrder(intent=intent, approval=verdict)
+        snapshot = ApprovedOrderSnapshot.from_approved(approved, decision_id=f"exit-{symbol}-{now.date()}")
+        log_rec = self.audit_log.open(intent.client_order_id, snapshot.decision_id, now,
+                                      {"symbol": symbol, "side": "SELL", "qty": qty, "exit": why})
+        log_rec.protective_exit = True
+        log_rec.risk_result = {"passed": True, "approval_id": verdict.approval_id}
+        log_rec.approved_snapshot_hash = snapshot.hash
+        log_rec.broker_submitted = True
+        state = self.execution.submit(approved, snapshot=snapshot)
+        if state in (OrderState.ACKNOWLEDGED, OrderState.PARTIALLY_FILLED):
+            # the unsold remainder must not keep holding the shares the stop needs
+            state, _ = self.execution.cancel_resting(intent.client_order_id)
+        log_rec.final_state = state.value
+        if state is not OrderState.UNKNOWN and state is not OrderState.REJECTED:
+            for f in self.execution.broker.get_order_fills(intent.client_order_id):
+                self._book_exit_fill(f, now, kind=why.upper())
+                log_rec.fills.append(f.broker_fill_id)
+                result.fills.append(f)
+                self._emit("on_fill", FillEvent(
+                    symbol=f.symbol, side=f.side, qty=f.qty, price=f.price, fees=f.fees, ts=f.ts,
+                    client_order_id=f.client_order_id, reference_price=None), result)
+        if log_rec.fills:
+            result.planned_exits.append({"symbol": symbol, "why": why})
+        self._persist_audit_record(log_rec, now)
+        if state in (OrderState.UNKNOWN, OrderState.CANCEL_REQUESTED):
+            self._exit_needs_human(symbol, "the sell's outcome is unknown and the stop was cancelled")
+        else:
+            self._restore_stop(symbol, plan, now)
+
+    def _restore_stop(self, symbol: str, plan: StopPlan, now: datetime) -> None:
+        """Every share still held must have a live stop (INV-15)."""
+        held = self.ledger.position_qty(symbol)
+        if held <= 1e-9:
+            self.open_stops.pop(symbol, None)
+            return
+        if self.execution.resting_stops(symbol):
+            return
+        self.open_stops.pop(symbol, None)                     # the old order is gone; its risk must not add up
+        if not self.place_protective_stop(symbol, held, plan, now, decision_id=f"exit-{symbol}-{now.date()}"):
+            self._exit_needs_human(symbol, "the protective stop could not be put back")
+
+    def _exit_needs_human(self, symbol: str, why: str) -> None:
+        notify(self.risk_controller.alert_sink, AlertSeverity.CRITICAL, f"{symbol} may be unprotected: {why}")
+        if self.risk_controller.state is RiskState.NORMAL:
+            self.risk_controller.set_state(RiskState.HALT_NEW_ENTRIES, reason=f"planned exit of {symbol}: {why}")
 
     def run_session(self, as_of: datetime) -> PipelineResult:
         self._session_human = {}
@@ -589,6 +724,9 @@ class TradingPipeline:
         # 0. Exit management first: resting protective stops may have triggered
         #    since the last session (§33-34, §43)
         result.stops_triggered, _ = self.manage_open_positions(now, result)
+
+        # 0c. Planned exits (profit target / holding period). Risk-reducing, so before the kill switch (§43)
+        sold_today = self._exit_by_plan(now, result)
 
         # 0a. Operator kill switch (F5): exits above already ran; stop before any
         #     LLM spend. Mid-session engagement is caught again before each entry.
@@ -661,6 +799,9 @@ class TradingPipeline:
         filings_by_symbol, filings_fetched = self._load_flow_filings(
             [s.symbol for s in scans], now, result)
         for scan in scans[: self.max_new_positions * 3]:
+            if scan.symbol in sold_today:      # no buy-back the same day (unsettled cash, churn)
+                result.no_trade_reasons.append(f"{scan.symbol}: sold by plan this session — not bought back today")
+                continue
             chosen = select_for_symbol(news_signals, scan.symbol) if news_fetched else []
             flow_lines, flow_obs = describe_flow(
                 scan.symbol, scan.bars,

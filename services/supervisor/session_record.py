@@ -85,6 +85,7 @@ class SessionRecorder:
             "data_warnings": result.data_warnings[:_MAX_DETAIL_ITEMS],
             "fills": [{"symbol": f.symbol, "side": f.side.value, "qty": f.qty, "price": f.price}
                       for f in result.fills[:_MAX_DETAIL_ITEMS]],
+            "planned_exits": result.planned_exits,
             "disagreement_multipliers": result.disagreement_multipliers,
             "holdings": holdings_view(p, prices, self._company_lookup),
             # cumulative state of the pipeline's observers (forecast calibration, ...)
