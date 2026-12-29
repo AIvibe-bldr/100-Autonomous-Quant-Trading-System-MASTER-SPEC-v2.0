@@ -13,7 +13,7 @@ import dataclasses
 import json
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Callable, Optional
 
 from packages.common.alerts import AlertSeverity, notify
@@ -96,7 +96,7 @@ from services.pdca.decision_quality import (
     DecisionSnapshot,
 )
 from services.loss_control.engine import LossControlEngine, NoStopPlanError
-from services.loss_control.exit_rules import exit_reason
+from services.loss_control.exit_rules import HORIZON_TRADING_DAYS, exit_reason
 from services.market_data.service import MarketDataService, MarketDataUnavailable
 from services.market_data.universe import UniverseManager
 from services.market_data.event_calendar import EventCalendar, RiskEvent
@@ -547,14 +547,29 @@ class TradingPipeline:
                               had_stop_plan=True, skeptic_consulted=False)
 
     # -- planned exits: profit target / end of the holding period (§33) ------
-    def _sessions_held(self, symbol: str, now: datetime) -> int:
-        """Trading days since the position was opened, read from the ledger (no extra state to lose)."""
+    def _opened_on(self, symbol: str) -> Optional[date]:
+        """The day the position now held was opened, read from the ledger (no extra state to lose)."""
         qty, opened = 0.0, None
         for e in self.ledger.entries:
             if e.symbol == symbol and e.qty:
                 if qty <= 1e-9 and e.qty > 0:
                     opened = e.at.astimezone(ET).date()
                 qty += e.qty
+        return opened
+
+    def planned_sell_date(self, symbol: str) -> Optional[date]:
+        """The session in which the holding period ends; None when there is no plan or no known period."""
+        entry, opened = self.open_stops.get(symbol), self._opened_on(symbol)
+        days = HORIZON_TRADING_DAYS.get(entry[1].holding_horizon) if entry is not None else None
+        if opened is None or days is None:
+            return None
+        for _ in range(days):
+            opened = self.risk_controller.calendar.next_trading_day(opened)
+        return opened
+
+    def _sessions_held(self, symbol: str, now: datetime) -> int:
+        """Trading days since the position was opened."""
+        opened = self._opened_on(symbol)
         if opened is None:
             return 0
         today, day, held = now.astimezone(ET).date(), opened, 0

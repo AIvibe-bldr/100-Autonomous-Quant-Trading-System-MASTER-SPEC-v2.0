@@ -68,6 +68,7 @@
   .st .k { display: block; font-size: 11px; color: var(--mute); line-height: 1.3; } .st b { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; } .st .s2 { display: block; font-size: 12px; }
   .st.pl b { font-size: 15px; }
   .gg { position: relative; height: 78px; margin: 4px 10px 0 0; }
+  .sellby { font-size: .8rem; color: var(--mute); margin: 2px 0 0; }
   .gg .tr { position: absolute; left: 0; right: 0; top: 35px; height: 4px; background: var(--upsoft); }
   .gg .sf, .mg .sf { position: absolute; left: 0; top: 35px; height: 4px; background: var(--dnsoft); }
   .gg .tk { position: absolute; top: 30px; width: 2px; height: 14px; background: var(--mute); } .gg .tk.lo { left: 0; background: var(--dn); } .gg .tk.hi { right: 0; background: var(--up); } .gg .tk.en { background: var(--acc); top: 28px; height: 18px; }
@@ -459,6 +460,9 @@ const groupBy = (items) => {
 const groupHead = (name, n) => el("div", { class: "grp", role: "heading", "aria-level": "3" }, name, el("span", { text: n + " 件" }));
 const stat = (label, value, c, area) => el("div", { class: "st " + (area || "") }, el("span", { class: "k", text: label }), el("b", { class: "num " + (c || ""), text: value }));
 
+// the session in which the holding period ends (records written before it existed have none)
+const sellBy = (pl) => { const m = pl && /^\d{4}-(\d\d)-(\d\d)$/.exec(pl.sell_by || ""); return m ? Number(m[1]) + "/" + Number(m[2]) : null; };
+
 // phone / home card: numbers on top, then stop ─ buy ─ now ─ target on one line
 function holdingCard(x) {
   const pl = x.plan, near = isNear(x), gap = pl ? dist(pl.stop_price, x.price) : null;
@@ -480,7 +484,8 @@ function holdingCard(x) {
       stat("購入価格", money(x.avg_cost), "", "a-buy"), stat("現在価格", money(x.price), "", "a-now"),
       el("div", { class: "st a-pl pl " + cls(x.pnl) }, el("span", { class: "k", text: "損益" }), el("b", { class: "num", text: arrow(x.pnl) + " " + signed(x.pnl_pct, pct) }), el("span", { class: "num s2", text: signed(x.pnl, money) })),
       el("div", { class: "st a-gap" }, el("span", { class: "k", text: "損切りまで" }), el("b", { class: "num " + (near ? "neg" : ""), text: gap == null ? "—" : pct(gap, 1) }), near ? el("span", { class: "tag", text: "損切り近い" }) : null)),
-    gauge);
+    gauge,
+    sellBy(pl) ? el("div", { class: "sellby", text: "売る予定日 " + sellBy(pl) + "（目標に届けば、その前に売ります）" }) : null);
   b.addEventListener("click", () => openSheet(x));
   return b;
 }
@@ -488,7 +493,7 @@ const groupedCards = (items) => groupBy(items).map(([k, xs]) => [groupHead(k, xs
 
 // PC table: the same facts as columns (image: 銘柄・区分・株数・購入単価・現在価格・損益・損切りまで・位置・損切り・目標)
 function holdingTable(items) {
-  const head = ["銘柄", "区分", "株数", "購入単価", "現在価格", "損益額", "損益率", "損切りまで", "位置（損切り → 目標）", "損切り", "目標"];
+  const head = ["銘柄", "区分", "株数", "購入単価", "現在価格", "損益額", "損益率", "損切りまで", "位置（損切り → 目標）", "損切り", "目標", "売る予定日"];
   const rows = items.map((x) => {
     const pl = x.plan, near = isNear(x);
     const sym = el("button", { type: "button", class: "symbtn", "aria-label": x.symbol + " " + nameOf(x) + " 理由と計画を開く", text: x.symbol });
@@ -498,7 +503,7 @@ function holdingTable(items) {
     return el("tr", { class: near ? "near" : "" }, el("td", { class: "l" }, sym), el("td", { class: "l ct" }, el("span", { title: x.category || "未分類", text: x.category || "未分類" })), td("", qtyText(x.qty)), td("num", money(x.avg_cost)), td("num", money(x.price)),
       td("num " + cls(x.pnl), signed(x.pnl, money)), td("num " + cls(x.pnl), signed(x.pnl_pct, pct)),
       el("td", { class: "num " + (near ? "neg" : "") }, pl ? pct(dist(pl.stop_price, x.price), 1) : "—", near ? el("span", { class: "tag", text: "近い" }) : null),
-      el("td", {}, mg), td("num", pl ? money(pl.stop_price) : "—"), td("num", pl ? money(pl.profit_target) : "—"));
+      el("td", {}, mg), td("num", pl ? money(pl.stop_price) : "—"), td("num", pl ? money(pl.profit_target) : "—"), td("num", sellBy(pl) || "—"));
   });
   const t = el("table", { class: "ht" }, el("thead", {}, el("tr", {}, head.map((h, i) => el("th", { class: i < 2 ? "l" : "", text: h })))), el("tbody", {}, rows));
   return el("div", { class: "scroll framed" }, t);
@@ -543,11 +548,11 @@ function openSheet(x) {
     el("div", { class: "plan" },
       planBox("損切りライン", money(pl.stop_price), "いまから " + signed(dist(x.price, pl.stop_price), pct)),
       planBox("利益の目標", money(pl.profit_target), "いまから " + signed(dist(x.price, pl.profit_target), pct)),
-      planBox("保有の目安", pl.holding_horizon),
+      planBox("売る予定日", sellBy(pl) || "次の回から表示", "保有期間 " + pl.holding_horizon),
       planBox("最悪の損失（目安）", money(pl.risk_amount), "損切りに達した場合")),
     el("h4", { text: "やめる条件" }), el("p", { text: ja(pl.invalidation) }),
     el("h4", { text: "損切りラインの根拠" }), el("p", { text: ja(pl.stop_reason) }),
-    el("p", { class: "note", style: "margin-top:10px", text: "損切りは取引所に置いた注文で自動的に働きます。計画は買う前に作られたものです。" }));
+    el("p", { class: "note", style: "margin-top:10px", text: "損切りは取引所に置いた注文で自動的に働きます。利益の目標と予定日の売りは、1日1回の回で判定します。計画は買う前に作られたものです。" }));
   const closeBtn = el("button", { class: "x", type: "button", "aria-label": "閉じる", text: "×" });
   closeBtn.addEventListener("click", close);
   const bg = el("div", { class: "sheet-bg" }, el("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": x.symbol + " の理由と計画" },

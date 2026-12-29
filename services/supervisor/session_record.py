@@ -52,10 +52,11 @@ def holdings_view(pipeline: TradingPipeline, prices: dict[str, float],
         plan = None
         if entry is not None:
             stop = entry[1]
+            sell_by = pipeline.planned_sell_date(sym)
             plan = {"thesis": stop.thesis, "stop_price": stop.stop_price, "stop_type": stop.stop_type.value,
                     "stop_reason": stop.stop_reason, "profit_target": stop.profit_target,
                     "holding_horizon": stop.holding_horizon, "invalidation": stop.invalidation,
-                    "risk_amount": entry[3]}
+                    "risk_amount": entry[3], "sell_by": sell_by.isoformat() if sell_by else None}
         out.append({"symbol": sym, "qty": lot.qty, "avg_cost": lot.avg_cost, "price": price, "value": value,
                     "pnl": value - cost, "pnl_pct": (value / cost - 1.0) if cost > 0 else 0.0,
                     "weight": value / equity if equity > 0 else 0.0, "plan": plan,

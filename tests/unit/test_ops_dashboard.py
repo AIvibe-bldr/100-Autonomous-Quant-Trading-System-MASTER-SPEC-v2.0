@@ -98,6 +98,11 @@ def test_holdings_show_pnl_and_the_plan_made_before_entry(state, tmp_path):
     assert sum(x["value"] for x in h["holdings"]) + h["cash"] == pytest.approx(h["equity"])
 
 
+def test_holdings_say_when_the_holding_period_ends(state, tmp_path):
+    for x in ops(state, tmp_path).holdings()["holdings"]:
+        assert x["plan"]["sell_by"] > "2026-08-14"               # not yet sold, so the date is ahead of the record
+
+
 def _h(price=100.0, stop=90.0, target=120.0, pnl_pct=0.0, weight=0.05, plan=True):
     return {"symbol": "X", "price": price, "pnl_pct": pnl_pct, "weight": weight,
             "plan": {"stop_price": stop, "profit_target": target} if plan else None}
