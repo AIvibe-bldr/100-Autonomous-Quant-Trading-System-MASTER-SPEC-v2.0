@@ -400,3 +400,33 @@ def test_every_menu_entry_has_a_page_and_every_rendered_target_exists():
     assert len(ids) == len(set(ids))
     used = set(re.findall(r'(?:setChildren|getElementById|holdMsg|drawChart)\("([\w-]+)"', html))
     assert used <= set(ids), f"missing elements: {sorted(used - set(ids))}"
+
+
+def _display(expressions):
+    """Evaluate the page's own display rules (the block between the display-rules markers) under node."""
+    import json
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    block = OPS_HTML.read_text(encoding="utf-8").split("// <display-rules>")[1].split("// </display-rules>")[0]
+    out = subprocess.run([node, "-e", block + f"; console.log(JSON.stringify([{','.join(expressions)}]))"],
+                         capture_output=True, text=True, encoding="utf-8", check=True, timeout=30)
+    return json.loads(out.stdout)
+
+
+def test_a_position_just_bought_is_not_reported_as_near_its_stop():
+    """A stop 4-5% below the price is the normal width for a quiet name; on 2026-12-28 three fresh buys were red."""
+    def near(price, cost=24.63, stop=23.49):
+        return f"isNear({{price:{price},avg_cost:{cost},plan:{{stop_price:{stop}}}}})"
+    assert _display([near(24.65), near(24.20), near(24.00), near(23.40)]) == [False, False, True, True]
+    # a stop raised above the buying price: the distance alone decides
+    assert _display([near(24.0, cost=22.0), near(26.0, cost=22.0), "isNear({price:10,avg_cost:10,plan:null})"]) == [True, False, False]
+
+
+def test_an_amount_that_rounds_to_zero_has_no_sign_and_no_colour():
+    assert _display(["pct(-0.000004)", "money(-0.003)", "signed(-0.000004, pct)", "signed(-0.003, money)",
+                     "signed(0.000004, pct)", "cls(-0.000004)"]) == ["0.00%", "$0.00", "0.00%", "$0.00", "0.00%", ""]
+    assert _display(["signed(-0.0104, money)", "signed(0.0006, pct)", "cls(-0.0104)", "pct(-0.0001)"]) == [
+        "-$0.01", "+0.06%", "neg", "-0.01%"]
