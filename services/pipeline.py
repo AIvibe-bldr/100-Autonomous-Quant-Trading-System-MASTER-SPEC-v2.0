@@ -481,6 +481,13 @@ class TradingPipeline:
         prior_risk = prior[3] if prior else 0.0
         self.open_stops[symbol] = (intent.client_order_id, stop, stop.entry_price,
                                    prior_risk + qty * stop.stop_distance)
+        if state not in (OrderState.ACKNOWLEDGED, OrderState.PARTIALLY_FILLED, OrderState.FILLED):
+            # submitted is not the same as resting: a refused or unknown stop protects nothing (INV-15)
+            notify(self.risk_controller.alert_sink, AlertSeverity.CRITICAL,
+                   f"{symbol} is unprotected: its stop order ended {state.value}")
+            if self.risk_controller.state is RiskState.NORMAL:
+                self.risk_controller.set_state(RiskState.HALT_NEW_ENTRIES, reason=f"no live stop for {symbol}")
+            return False
         return True
 
     def manage_open_positions(self, now: datetime,

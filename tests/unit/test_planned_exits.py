@@ -2,6 +2,7 @@
 period is over.  Until this existed a position could only be sold by its stop, so winners were never realized."""
 from datetime import date, datetime, timedelta, timezone
 
+from packages.broker_adapters.base import BrokerAck
 from packages.broker_adapters.paper import Fault
 from packages.common.clock import FrozenClock
 from packages.schemas.core import Action, OrderState, OrderType
@@ -108,7 +109,6 @@ def test_a_sell_that_does_not_go_through_gets_its_stop_back():
 
     def reject_market_sells(req):
         if req.side is Action.SELL and req.order_type is OrderType.MARKET:
-            from packages.broker_adapters.base import BrokerAck
             return BrokerAck(client_order_id=req.client_order_id, broker_order_id="", accepted=False, reason="test")
         return real(req)
     p.execution.broker.submit_order = reject_market_sells
@@ -122,7 +122,6 @@ def test_nothing_is_sold_when_the_stop_cannot_be_cancelled():
     qty = p.ledger.positions[symbol].qty
     _set_target(p, symbol, 0.01)
     _next_day(p, clock)
-    from packages.broker_adapters.base import BrokerAck
     p.execution.broker.cancel_order = lambda cid: BrokerAck(client_order_id=cid, broker_order_id="",
                                                             accepted=False, reason="test")
     p.run_session(clock.now())
@@ -175,3 +174,23 @@ def test_a_sell_that_only_part_fills_is_booked_and_the_rest_is_protected_again()
     assert 0 < left < qty
     assert p.reconciliation.reconcile().consistent
     assert sum(o["request"]["qty"] for o in _live_stops(p, symbol)) == left
+
+
+def test_a_stop_the_broker_refuses_is_not_reported_as_placed():
+    clock = FrozenClock(current=START)
+    universe = UniverseManager()
+    for s in SYMBOLS:
+        universe.add(UniverseSymbol(symbol=s, listed_from=date(2015, 1, 1)))
+    p = build_pipeline(clock, universe, initial_cash=670.0)
+    real = p.execution.broker.submit_order
+
+    def refuse_stops(req):
+        if req.order_type is OrderType.STOP:
+            return BrokerAck(client_order_id=req.client_order_id, broker_order_id="", accepted=False, reason="test")
+        return real(req)
+    p.execution.broker.submit_order = refuse_stops
+    r = p.run_session(clock.now())
+    assert p.ledger.positions and r.protective_stops_placed == 0
+    assert any("unprotected" in x for x in r.no_trade_reasons)
+    assert p.risk_controller.state is RiskState.HALT_NEW_ENTRIES      # nothing more is bought
+    assert len(p.ledger.positions) == 1
