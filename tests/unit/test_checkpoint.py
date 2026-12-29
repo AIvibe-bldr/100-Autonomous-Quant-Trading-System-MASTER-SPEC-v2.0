@@ -250,3 +250,16 @@ def test_a_crash_before_the_first_order_of_a_session_is_reported_as_an_interrupt
     q, store2 = make(tmp_path, "y", clock)                                               # ... and the process died
     report = restore_latest(q, store2)
     assert report.interrupted_session == clock.now().date() and report.lost_orders == []
+
+
+def test_equity_does_not_depend_on_the_order_the_positions_are_held_in():
+    """A checkpoint restores positions in sorted order; a plain running sum then moved the high-water mark."""
+    from packages.common.ledger import Ledger
+    prices = {"A": 0.1, "B": 0.2, "C": 0.3}
+    values = []
+    for order in ("ABC", "CBA"):
+        ledger = Ledger(1000.0)
+        for s in order:
+            ledger.record_fill(s, 1, prices[s], 0.0, START)
+        values.append(ledger.positions_value(prices))
+    assert values[0] == values[1]

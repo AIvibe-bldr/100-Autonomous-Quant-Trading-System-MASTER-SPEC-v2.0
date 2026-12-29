@@ -15,6 +15,7 @@ amount, derived from broker minimums / fees / fractional-share support.
 from __future__ import annotations
 
 import enum
+import math
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -234,12 +235,11 @@ class Ledger:
         return lot.qty if lot else 0.0
 
     def positions_value(self, prices: dict[str, float]) -> float:
-        total = 0.0
-        for sym, lot in self._positions.items():
+        for sym in self._positions:
             if sym not in prices:
                 raise KeyError(f"no mark price for open position {sym}")
-            total += lot.qty * prices[sym]
-        return total
+        # fsum: a restored checkpoint holds the same positions in another order, which must not change equity
+        return math.fsum(lot.qty * prices[sym] for sym, lot in self._positions.items())
 
     def equity(self, prices: dict[str, float]) -> float:
         """Portfolio Equity / Net Liquidation Value (§3). Liabilities are
