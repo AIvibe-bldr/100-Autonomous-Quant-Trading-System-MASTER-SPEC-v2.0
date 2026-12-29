@@ -784,6 +784,10 @@ class TradingPipeline:
         decision_times: dict[str, datetime] = {}
         for s in scans:
             self.integrity.validate_bars(s.symbol, list(s.bars))
+            if self.ledger.position_qty(s.symbol) > 1e-9:
+                # Its resting stop is an open SELL; a real broker refuses a BUY beside it (wash trade).
+                result.no_trade_reasons.append(f"{s.symbol}: already held — not bought again")
+                continue
             try:
                 quote = self.market_data.quote(s.symbol, now)
             except MarketDataUnavailable:

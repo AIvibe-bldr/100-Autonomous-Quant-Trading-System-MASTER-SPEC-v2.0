@@ -194,3 +194,24 @@ def test_a_stop_the_broker_refuses_is_not_reported_as_placed():
     assert any("unprotected" in x for x in r.no_trade_reasons)
     assert p.risk_controller.state is RiskState.HALT_NEW_ENTRIES      # nothing more is bought
     assert len(p.ledger.positions) == 1
+
+
+def test_a_held_name_is_not_bought_again_because_its_resting_stop_would_block_the_order():
+    """Alpaca refuses a buy while our own sell stop for the symbol is open ("potential wash trade"); three of those
+    refusals tripped the circuit breaker and halted all new entries."""
+    p, clock = _bought()
+    held = set(p.ledger.positions)
+    real = p.execution.broker.submit_order
+
+    def alpaca_like(req):
+        if req.side is Action.BUY and _live_stops(p, req.symbol):
+            return BrokerAck(client_order_id=req.client_order_id, broker_order_id="", accepted=False,
+                             reason="HTTP 403: potential wash trade detected. use complex orders")
+        return real(req)
+    p.execution.broker.submit_order = alpaca_like
+    _next_day(p, clock)
+    r = p.run_session(clock.now())
+    assert p.risk_controller.state is RiskState.NORMAL
+    assert not any("REJECTED" in x for x in r.no_trade_reasons)
+    assert any("already held" in x for x in r.no_trade_reasons)
+    assert not [f for f in r.fills if f.side is Action.BUY and f.symbol in held]

@@ -44,6 +44,7 @@ _REASON_KINDS = (          # (text the pipeline writes, what a person reads); an
     ("quote spread", "買値と売値の差が広すぎる（無料データの気配）"),
     ("not even one whole share", "1 株の値段が、使ってよい金額を超えている"),
     ("no valid quote", "有効な気配値がない"),
+    ("already held", "すでに持っているので、買い足さない"),
 )
 
 

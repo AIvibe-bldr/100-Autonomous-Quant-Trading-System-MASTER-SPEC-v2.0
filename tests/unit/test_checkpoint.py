@@ -219,6 +219,8 @@ def test_a_crash_between_a_fill_and_its_checkpoint_rewinds_that_order_and_leaves
     seen = {"orders": 0}
 
     def dying(reason):
+        if reason.startswith("session_start"):
+            seen["orders"] = 0
         if reason == "order":
             seen["orders"] += 1
             if seen["orders"] == 2:                      # the 2nd order of the session has traded but is not saved
@@ -226,7 +228,7 @@ def test_a_crash_between_a_fill_and_its_checkpoint_rewinds_that_order_and_leaves
         saved(reason)
     p.checkpointer = dying
     with pytest.raises(Crash):
-        day(p, clock, 1)
+        day(p, clock, 30)                            # runs until a session buys two new names
     q, store2 = make(tmp_path, "x", clock)
     report = restore_latest(q, store2)
     assert report.reason == "order"
