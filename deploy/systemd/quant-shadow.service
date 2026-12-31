@@ -1,0 +1,16 @@
+[Unit]
+Description=Quant AI shadow test (records verdicts, places no order)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=quant
+Group=quant
+WorkingDirectory=/opt/quant/app
+EnvironmentFile=/etc/quant/runner.env
+# the AI key lives in its own file, so the runner process never holds it
+EnvironmentFile=/etc/quant/shadow.env
+ExecStart=/opt/quant/venv/bin/python scripts/shadow_judge.py --dir /var/lib/quant/shadow
+TimeoutStartSec=3600
+NoNewPrivileges=true

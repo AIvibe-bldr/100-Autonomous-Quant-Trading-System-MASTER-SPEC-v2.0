@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily AI shadow test, after the US day is over and before the next open
+
+[Timer]
+OnCalendar=Tue..Sat *-*-* 18:00:00 Asia/Tokyo
+Persistent=false
+
+[Install]
+WantedBy=timers.target

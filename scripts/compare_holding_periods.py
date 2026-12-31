@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import argparse
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from packages.common.calendar import ET
 from services.composition import DEFAULT_SYMBOLS, DEFAULT_THEMES
 from services.market_data.alpaca_provider import AlpacaMarketDataProvider
 from services.market_data.service import MarketDataUnavailable
@@ -53,7 +54,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         source = AlpacaMarketDataProvider.from_env()
-        now = datetime.now(timezone.utc)
+        # New York's date: at night in New York the UTC date is already tomorrow, and the free plan then refuses
+        # the consolidated bars for what it sees as today
+        now = datetime.combine(datetime.now(ET).date(), time(12), tzinfo=timezone.utc)
         sessions = args.years * 252 + WARMUP
         bars = {MARKET: source.get_bars(MARKET, now, sessions)}
     except MarketDataUnavailable as e:

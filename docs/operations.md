@@ -384,3 +384,16 @@ journalctl -u quant-runner -n 30 --no-pager      # "runner up: PAPER ..." が出
 
 `scripts/study_surges.py` は、米国株（上場廃止を取れる分だけ含む・ETF は除く）の過去 5 年の日足で、急騰の前に見えていた兆しごとに、急騰した割合・暴落した割合・「翌朝に買い -10% で損切り、21 営業日で売る」場合の平均損益を出す。兆しと閾値は結果を見る前に固定し、前半と後半に分けて出す（片方だけで効く兆しは偶然とみなす）。注文は出さない。`--limit 300` で少数の銘柄だけ試せる。データ用キー（`APCA_*`）が要る。取得は数分〜数十分かかるので、セッションの時間（23:45 JST 前後）を避ける。
 
+## AIの記録テスト（注文は出さない）
+
+`scripts/shadow_judge.py` は、毎日、急騰の兆しがある銘柄を最大 15 件選び、過去 7 日のニュースを AI に読ませて「買う / 見送る」を `/var/lib/quant/shadow/judgments.jsonl` に記録するだけ（注文・設定には一切つながらない）。約 1 か月後に `--report` で、「買う」と「見送る」の急騰率・暴落率・平均損益を比べる。30 件ずつそろうまでは差を語らない。費用は暦月で `QUANT_SHADOW_MONTHLY_USD`（既定 $20）で止まる。過去の相場で AI を試すことはしない（AI が結果を知っている可能性がある）。
+
+**初回の設定**（サーバー）:
+
+1. `sudo /opt/quant/venv/bin/pip install -U anthropic`
+2. `sudo install -m 640 -o root -g quant /dev/null /etc/quant/shadow.env` のあと `sudo nano /etc/quant/shadow.env` に `MY_ANTHROPIC_API_KEY=…` を書く（チャットに貼らない）。
+3. `sudo cp /opt/quant/app/deploy/systemd/quant-shadow.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now quant-shadow.timer`
+4. すぐ 1 回試すなら `sudo systemctl start quant-shadow && journalctl -u quant-shadow -n 30 --no-pager`（米国市場が開く前の時間に）。
+
+結果を見る: `sudo -u quant bash -c 'set -a; . /etc/quant/runner.env; set +a; cd /opt/quant/app; /opt/quant/venv/bin/python scripts/shadow_judge.py --dir /var/lib/quant/shadow --report'`
+

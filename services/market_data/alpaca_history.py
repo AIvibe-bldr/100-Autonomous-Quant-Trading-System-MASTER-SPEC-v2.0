@@ -17,6 +17,7 @@ from services.market_data.alpaca_provider import DATA_BASE_URL, _urllib_get
 from services.market_data.service import MarketDataUnavailable
 
 ASSETS_URL = "https://paper-api.alpaca.markets/v2/assets"
+IEX_SHARE = 0.03                 # IEX carries roughly this part of the market's volume
 EXCHANGES = {"NYSE", "NASDAQ", "AMEX", "ARCA", "BATS"}
 # funds (some are leveraged), and securities that are not ordinary shares
 _NOT_A_SHARE = re.compile(r"\b(ETF|ETN|FUND|WARRANTS?|UNITS?|RIGHTS?|PREFERRED|2X|3X)\b|PROSHARES|DIREXION",

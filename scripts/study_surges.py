@@ -8,17 +8,17 @@ from __future__ import annotations
 
 import argparse
 import sys
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from packages.common.calendar import ET
 from services.alpha_factory.surge_study import MIN_DOLLAR_VOLUME, SurgeStudy, report
-from services.market_data.alpaca_history import AlpacaHistory
+from services.market_data.alpaca_history import IEX_SHARE, AlpacaHistory
 from services.market_data.service import MarketDataUnavailable
 
 BATCH = 100
-IEX_SHARE = 0.03                 # IEX carries roughly this part of the market's volume
 
 
 def run(source: AlpacaHistory, today: date, years: int = 5, limit: int = 0) -> str:
@@ -53,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args(argv)
     try:
-        print(run(AlpacaHistory(), datetime.now(timezone.utc).date(), args.years, args.limit))
+        print(run(AlpacaHistory(), datetime.now(ET).date(), args.years, args.limit))
     except MarketDataUnavailable as e:
         print(f"株価を取得できません: {e}", file=sys.stderr)
         return 2
