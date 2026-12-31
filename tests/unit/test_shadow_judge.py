@@ -94,6 +94,8 @@ def test_picking_ignores_recently_judged_and_respects_the_limit():
     assert len(chosen) == 5 and "S0" not in [c[0] for c in chosen]
     assert chosen == pick(found, date(2026, 12, 30), {"S0"}, limit=5)
     assert [c[0] for c in find_candidates({"AAA": jumped()}, jumped()[-1][0])] == ["AAA"]
+    penny = [(d, o / 10, h / 10, low / 10, c / 10, v * 10) for d, o, h, low, c, v in jumped()]      # $1.30
+    assert not find_candidates({"PPP": penny}, penny[-1][0])
 
 
 def test_grading_waits_for_the_future_and_compares_the_two_groups():

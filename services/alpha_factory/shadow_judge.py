@@ -21,6 +21,7 @@ from services.news.engine import NewsEngine, NewsItem
 
 CANDIDATE_SIGNS = ("volume", "momentum", "gap", "rebound", "breakout")
 PER_DAY = 15
+MIN_PRICE = 2.0                   # below this a stock is too erratic to trade; the AI just skips it
 REPEAT_AFTER_DAYS = 30            # the same stock is not judged again within this many calendar days
 NEWS_DAYS = 7
 NEWS_ITEMS = 8
@@ -57,7 +58,7 @@ def find_candidates(bars: dict[str, list], last_day: date,
     """(symbol, signs, rows) for stocks showing a sign at the close of `last_day`."""
     found = []
     for symbol, rows in bars.items():
-        if len(rows) < 80 or rows[-1][0] != last_day:
+        if len(rows) < 80 or rows[-1][0] != last_day or rows[-1][4] < MIN_PRICE:
             continue
         signs = [s for s in (signs_at(rows, len(rows) - 1, min_dollar_volume) or []) if s in CANDIDATE_SIGNS]
         if signs:

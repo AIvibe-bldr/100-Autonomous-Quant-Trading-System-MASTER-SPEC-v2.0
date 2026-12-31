@@ -386,7 +386,7 @@ journalctl -u quant-runner -n 30 --no-pager      # "runner up: PAPER ..." が出
 
 ## AIの記録テスト（注文は出さない）
 
-`scripts/shadow_judge.py` は、毎日、急騰の兆しがある銘柄を最大 15 件選び、過去 7 日のニュースを AI に読ませて「買う / 見送る」を `/var/lib/quant/shadow/judgments.jsonl` に記録するだけ（注文・設定には一切つながらない）。約 1 か月後に `--report` で、「買う」と「見送る」の急騰率・暴落率・平均損益を比べる。30 件ずつそろうまでは差を語らない。費用は暦月で `QUANT_SHADOW_MONTHLY_USD`（既定 $20）で止まる。過去の相場で AI を試すことはしない（AI が結果を知っている可能性がある）。
+`scripts/shadow_judge.py` は、毎日、急騰の兆しがある銘柄（株価 $2 以上）を最大 15 件選び、過去 7 日のニュースを AI に読ませて「買う / 見送る」を `/var/lib/quant/shadow/judgments.jsonl` に記録するだけ（注文・設定には一切つながらない）。約 1 か月後に `--report` で、「買う」と「見送る」の急騰率・暴落率・平均損益を比べる。30 件ずつそろうまでは差を語らない。費用は暦月で `QUANT_SHADOW_MONTHLY_USD`（既定 $20）で止まる。過去の相場で AI を試すことはしない（AI が結果を知っている可能性がある）。
 
 **初回の設定**（サーバー）:
 
