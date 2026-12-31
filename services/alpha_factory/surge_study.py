@@ -54,6 +54,7 @@ class SurgeStudy:
     last_day: date            # the newest day in the data: a shorter series before it means the stock stopped
     tallies: dict[tuple[str, str], Tally] = field(default_factory=dict)
     symbols: int = 0
+    min_dollar_volume: float = MIN_DOLLAR_VOLUME
 
     def tally(self, sign: str, period: str) -> Tally:
         return self.tallies.setdefault((sign, period), Tally())
@@ -65,7 +66,7 @@ class SurgeStudy:
         self.symbols += 1
         still_trading = (self.last_day - rows[-1][0]).days <= 7
         for i in range(60, len(rows) - 1, STEP):
-            signs = signs_at(rows, i)
+            signs = signs_at(rows, i, self.min_dollar_volume)
             if signs is None:
                 continue
             outcome = outcome_after(rows, i, still_trading)
@@ -76,11 +77,11 @@ class SurgeStudy:
                 self.tally(sign, period).add(*outcome)
 
 
-def signs_at(rows: list, i: int) -> Optional[list[str]]:
+def signs_at(rows: list, i: int, min_dollar_volume: float = MIN_DOLLAR_VOLUME) -> Optional[list[str]]:
     """Signs visible at the close of day `i`, using nothing later.  None: too thin to trade."""
     before = rows[i - 60:i]
     volume_before = sum(r[5] for r in before) / 60
-    if sum(r[4] * r[5] for r in before) / 60 < MIN_DOLLAR_VOLUME or volume_before <= 0:
+    if sum(r[4] * r[5] for r in before) / 60 < min_dollar_volume or volume_before <= 0:
         return None
     _, open_, _, _, close, volume = rows[i]
     previous = rows[i - 1][4]

@@ -2,14 +2,15 @@
 
 The list of stocks comes from Alpaca's asset endpoint (reference data on the paper host) and includes ones
 that stopped trading, so a study does not look only at today's survivors.  Bars are split/dividend adjusted
-and come from the consolidated (SIP) feed, like `alpaca_provider`."""
+and come from the consolidated (SIP) feed, like `alpaca_provider`; `choose_feed` falls back, and says so,
+when the plan refuses it."""
 from __future__ import annotations
 
 import os
 import re
 import time
 import urllib.parse
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Callable
 
 from services.market_data.alpaca_provider import DATA_BASE_URL, _urllib_get
@@ -29,6 +30,32 @@ class AlpacaHistory:
     def __init__(self, http_get: Callable[[str, dict[str, str]], Any] = _urllib_get,
                  pause: float = 0.4, sleep: Callable[[float], None] = time.sleep) -> None:
         self._get, self._pause, self._sleep = http_get, pause, sleep
+        self.feed = "sip"
+
+    def choose_feed(self, end: date) -> tuple[date, str]:
+        """Ask for a few days of one liquid symbol to learn what this plan allows.  Returns the last day to ask
+        for and a notice to show (empty when the consolidated bars are available up to `end`)."""
+        refused = None
+        for feed, last in (("sip", end), ("sip", end - timedelta(days=7)), ("iex", end)):
+            self.feed = feed
+            try:
+                self._bars_page(["SPY"], last - timedelta(days=10), last, None)
+            except MarketDataUnavailable as e:
+                if "HTTP 403" not in str(e):
+                    raise
+                refused = e
+                continue
+            if feed == "iex":
+                return last, "取引所全体の株価は断られたので、IEXだけの株価を使います（出来高は市場の数%分です）。"
+            return last, "" if last == end else f"直近の株価は断られたので、{last} までを使います。"
+        raise refused
+
+    def _bars_page(self, symbols: list[str], start: date, end: date, token: str | None) -> Any:
+        params = {"symbols": ",".join(symbols), "timeframe": "1Day", "start": start.isoformat(),
+                  "end": end.isoformat(), "adjustment": "all", "feed": self.feed, "limit": 10000}
+        if token:
+            params["page_token"] = token
+        return self._request(f"{DATA_BASE_URL}/v2/stocks/bars?{urllib.parse.urlencode(params)}")
 
     def _request(self, url: str, key_pair: tuple[str, str] = _KEY_PAIRS[0]) -> Any:
         key, secret = (os.environ.get(name, "") for name in key_pair)
@@ -64,12 +91,8 @@ class AlpacaHistory:
         out: Bars = {}
         token = None
         while True:
-            params = {"symbols": ",".join(symbols), "timeframe": "1Day", "start": start.isoformat(),
-                      "end": end.isoformat(), "adjustment": "all", "feed": "sip", "limit": 10000}
-            if token:
-                params["page_token"] = token
             try:
-                page = self._request(f"{DATA_BASE_URL}/v2/stocks/bars?{urllib.parse.urlencode(params)}")
+                page = self._bars_page(symbols, start, end, token)
             except MarketDataUnavailable as e:
                 if not any(code in str(e) for code in ("HTTP 400", "HTTP 422")):
                     raise

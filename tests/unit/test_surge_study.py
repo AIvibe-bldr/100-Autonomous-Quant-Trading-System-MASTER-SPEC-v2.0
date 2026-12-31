@@ -68,3 +68,20 @@ def test_funds_and_non_ordinary_securities_are_left_out(monkeypatch):
               {"symbol": "OTCX", "name": "Otc Co", "exchange": "OTC"},
               {"symbol": "RT", "name": "Realty Trust", "exchange": "NYSE"}]
     assert AlpacaHistory(lambda u, h: assets, sleep=lambda s: None).symbols("active") == ["ABC", "RT"]
+
+
+def test_a_refused_feed_falls_back_and_says_so(monkeypatch):
+    monkeypatch.setenv("APCA_API_KEY_ID", "k")
+    monkeypatch.setenv("APCA_API_SECRET_KEY", "s")
+
+    def get(url, headers):
+        if "feed=sip" in url:
+            raise MarketDataUnavailable("Alpaca HTTP 403")
+        return {"bars": {}}
+
+    source = AlpacaHistory(get, sleep=lambda s: None)
+    end, notice = source.choose_feed(date(2024, 3, 1))
+    assert source.feed == "iex" and end == date(2024, 3, 1) and "IEX" in notice
+
+    open_source = AlpacaHistory(lambda u, h: {"bars": {}}, sleep=lambda s: None)
+    assert open_source.choose_feed(date(2024, 3, 1)) == (date(2024, 3, 1), "")
