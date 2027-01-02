@@ -104,3 +104,12 @@ def test_common_skip_reasons_are_grouped_and_said_in_japanese():
     assert "見送りの理由: 買値と売値の差が広すぎる（無料データの気配）（2 件）" in lines
     assert "見送りの理由: 1 株の値段が、使ってよい金額を超えている（1 件）" in lines
     assert not any("exchange's own book" in x for x in lines)
+
+
+def test_no_holding_disappears_from_the_message_without_saying_so():
+    """Six holdings, five listed: CCL was simply gone."""
+    def text(n):
+        detail = {"holdings": [{**HOLDING, "symbol": f"S{i}"} for i in range(n)]}
+        return render_text(build_daily_summary([_rec("2026-12-22", 670.0, 0.0, detail)]))
+    assert all(f"・S{i} " in text(6) for i in range(6)) and "ほか" not in text(6)
+    assert "・ほか 2銘柄" in text(12)

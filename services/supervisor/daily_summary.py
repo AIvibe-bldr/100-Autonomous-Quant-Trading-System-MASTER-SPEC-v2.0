@@ -18,7 +18,7 @@ from packages.common.durable_store import SessionRecord
 
 MIN_SESSIONS = 60            # docs/paper_live_gate.md §3: sessions wanted before any conclusion
 MIN_FILLS = 30               # ... and fills
-_TOP_HOLDINGS = 5
+_TOP_HOLDINGS = 10
 _TOP_REASONS = 3
 
 
@@ -64,7 +64,7 @@ def _learnings(rec: SessionRecord, detail: dict[str, Any], sessions: int, fills_
         why = "利益の目標に届いたため" if x["why"] == "target" else "予定の保有期間が終わったため"
         out.append(f"{x['symbol']} を{why}、売りました。")
     if rec.decision_candidates:
-        out.append(f"AI の提案 {rec.decision_candidates} 件のうち、疑う役が {rec.skeptic_vetoes} 件を止め、"
+        out.append(f"買いの提案 {rec.decision_candidates} 件のうち、疑う役が {rec.skeptic_vetoes} 件を止め、"
                    f"最終のリスク審査を通ったのは {rec.risk_passed} 件、約定は {rec.orders_filled} 件でした。")
     reasons = Counter(_reason_kind(r) for r in detail.get("no_trade_reasons", []))
     for reason, n in reasons.most_common(_TOP_REASONS):
@@ -132,6 +132,8 @@ def render_text(s: dict[str, Any]) -> str:
         lines.append("保有:")
         for h in s["holdings"][:_TOP_HOLDINGS]:
             lines.append(f"・{h['symbol']} {h['qty']:g}株 {_pct(h['pnl_pct'])}")
+        if len(s["holdings"]) > _TOP_HOLDINGS:
+            lines.append(f"・ほか {len(s['holdings']) - _TOP_HOLDINGS}銘柄（ダッシュボードで確認できます）")
     else:
         lines.append("保有: なし")
     if s["learnings"]:
